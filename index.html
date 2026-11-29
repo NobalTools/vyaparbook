@@ -1249,7 +1249,7 @@
             invTerms: '10 day return policy.',
             showUpi: true,
             showSig: true,
-            geminiApiKey: 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ'
+            geminiApiKey: ''
           },
           items: [
             { id: 'itm_1', name: 'Bosch Angle Grinder GWS 600', sku: 'NT-PWR-101', category: 'Power Tools', salePrice: 2850, purchasePrice: 2400, stock: 14, unit: 'Pcs', gst: 18, lowStock: 5 },
@@ -1475,7 +1475,7 @@
         if (activeTab === 'reports') renderReports();
         if (activeTab === 'scanner') {
           if (document.getElementById('scan-gemini-key')) {
-            document.getElementById('scan-gemini-key').value = state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ';
+            document.getElementById('scan-gemini-key').value = state.settings.geminiApiKey || '';
           }
           renderRecentScans();
         }
@@ -4147,7 +4147,8 @@
       document.getElementById('scan-save-key-btn').addEventListener('click', () => {
         state.settings.geminiApiKey = document.getElementById('scan-gemini-key').value.trim();
         saveState();
-        showToast(state.settings.geminiApiKey ? 'Gemini AI Key saved!' : 'Gemini AI Key cleared.');
+        syncToAppwrite(true);
+        showToast(state.settings.geminiApiKey ? 'AI Key saved & syncing to all devices!' : 'AI Key cleared.');
       });
 
       document.getElementById('scanner-load-sample-btn').addEventListener('click', () => {
@@ -4164,7 +4165,7 @@
       async function runGeminiBillScan(dataUrl, mimeType, fileName) {
         const badge = document.getElementById('scanner-status-badge');
         const animLine = document.getElementById('scanner-anim-line');
-        const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ').trim();
+        const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || '').trim();
 
         if (!geminiKey) {
           document.getElementById('scan-key-drawer').classList.remove('hidden');
@@ -5199,10 +5200,11 @@
         }
       }
 
-      async function pullFromAppwrite() {
+      async function pullFromAppwrite(silent) {
         const cfg = getAppwriteCfg();
+        if (!cfg.endpoint || !cfg.projectId || !cfg.apiKey) return;
         try {
-          setAppwriteBadge('Restoring...', true);
+          if (!silent) setAppwriteBadge('Restoring...', true);
           const res = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents/${cfg.docId}`, {
             headers: awHeaders(cfg)
           });
@@ -5212,18 +5214,25 @@
           if (rawPayload) {
             const parsed = JSON.parse(rawPayload);
             if (parsed && parsed.settings && Array.isArray(parsed.items)) {
+              const localKey = state.settings && state.settings.geminiApiKey;
               state = parsed;
+              if (!state.settings.geminiApiKey && localKey) {
+                state.settings.geminiApiKey = localKey;
+              }
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
               renderAll();
-              setAppwriteBadge('Restored', true);
-              showToast('Data restored from Appwrite Cloud!');
+              const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+              setAppwriteBadge(silent ? `Synced ${t}` : 'Restored', true);
+              if (!silent) showToast('Data & AI Key restored from Appwrite Cloud!');
               return;
             }
           }
-          showToast('No valid data found in Appwrite.', 'warning');
+          if (!silent) showToast('No valid data found in Appwrite.', 'warning');
         } catch (err) {
-          setAppwriteBadge('Not Found', false);
-          showToast('Could not restore from Appwrite (try Sync Now first).', 'warning');
+          if (!silent) {
+            setAppwriteBadge('Not Found', false);
+            showToast('Could not restore from Appwrite (try Sync Now first).', 'warning');
+          }
         }
       }
 
@@ -5235,14 +5244,17 @@
         saveState();
         syncToAppwrite(false);
       });
-      document.getElementById('aw-pull-btn').addEventListener('click', pullFromAppwrite);
+      document.getElementById('aw-pull-btn').addEventListener('click', () => pullFromAppwrite(false));
       document.getElementById('aw-auto-sync').addEventListener('change', e => {
         state.settings.awAutoSync = e.target.checked;
         saveState();
       });
 
-      // Initial render
+      // Initial render + Automatic Appwrite Cloud Pull on Startup
       renderAll();
+      if (!state.settings || state.settings.awAutoSync !== false) {
+        pullFromAppwrite(true);
+      }
     })();
   </script>
 </body>
