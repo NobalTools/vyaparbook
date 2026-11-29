@@ -661,6 +661,41 @@
           </button>
 
           <div id="sec-backup" class="settings-sec-body hidden p-5 pt-3 border-t border-slate-100 space-y-3">
+            <!-- APPWRITE CLOUD AUTO-SYNC -->
+            <div class="rounded-2xl border border-rose-200 bg-rose-50/40 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900">Appwrite Cloud Auto-Sync</h4>
+                  <p class="text-[11px] text-slate-600">Pre-configured with your Appwrite Project &amp; Endpoint</p>
+                </div>
+                <span id="appwrite-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0">Ready</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Appwrite Endpoint</label>
+                  <input id="aw-endpoint" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-mono text-[11px]" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Project ID</label>
+                  <input id="aw-project-id" type="text" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-mono text-[11px]" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">API Key</label>
+                  <input id="aw-api-key" type="password" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-mono text-[11px]" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="aw-auto-sync" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
+                  <span>Auto-Sync to Appwrite</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="aw-pull-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">Restore from Appwrite</button>
+                  <button type="button" id="aw-sync-now-btn" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-semibold">Sync Now</button>
+                </div>
+              </div>
+            </div>
+
             <!-- GOOGLE DRIVE AUTO-SYNC -->
             <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
               <div class="flex items-center justify-between gap-2">
@@ -1222,8 +1257,19 @@
         return getDefaultData();
       }
 
+      const DEFAULT_APPWRITE = {
+        endpoint: 'https://sgp.cloud.appwrite.io/v1',
+        projectId: '6b0bb7730021b47589b3',
+        apiKey: 'standard_c4f8b435ace3ff1347f4b746f7438e4f7665f965d8657dd553b8cee6b2fa8befc520fc60aa772d86c141f8cf98f261d9454722d805441f1baa696f54ed7bec94fac4db29adc2d1da7240bf9d6f06a5f813c8ba26040618d92966d080b770320c2e25db102e7e61f2d1bc52f9c264a1f762fb5ea023372b65fc965a586e724d22',
+        dbId: 'nobal_db',
+        collectionId: 'app_state',
+        docId: 'main_backup',
+        autoSync: true
+      };
+
       let gdriveAccessToken = null;
       let gdriveSyncTimer = null;
+      let awSyncTimer = null;
 
       function saveState() {
         try {
@@ -1234,6 +1280,11 @@
         if (gdriveAccessToken && state.settings && state.settings.gdriveAutoSync !== false) {
           clearTimeout(gdriveSyncTimer);
           gdriveSyncTimer = setTimeout(() => syncToGoogleDrive(true), 1200);
+        }
+        const awAuto = (state.settings && state.settings.awAutoSync !== undefined) ? state.settings.awAutoSync : true;
+        if (awAuto) {
+          clearTimeout(awSyncTimer);
+          awSyncTimer = setTimeout(() => syncToAppwrite(true), 1200);
         }
       }
 
@@ -2986,6 +3037,12 @@
         document.getElementById('set-biz-upi').value = s.upiId || '';
         document.getElementById('set-show-upi').checked = s.showUpi !== false;
         document.getElementById('set-show-sig').checked = s.showSig !== false;
+        if (document.getElementById('aw-endpoint')) {
+          document.getElementById('aw-endpoint').value = s.awEndpoint || DEFAULT_APPWRITE.endpoint;
+          document.getElementById('aw-project-id').value = s.awProjectId || DEFAULT_APPWRITE.projectId;
+          document.getElementById('aw-api-key').value = s.awApiKey || DEFAULT_APPWRITE.apiKey;
+          document.getElementById('aw-auto-sync').checked = s.awAutoSync !== false;
+        }
         if (document.getElementById('gdrive-client-id')) {
           document.getElementById('gdrive-client-id').value = s.gdriveClientId || '';
           document.getElementById('gdrive-auto-sync').checked = s.gdriveAutoSync !== false;
@@ -4431,6 +4488,145 @@
       document.getElementById('gdrive-pull-btn').addEventListener('click', pullFromGoogleDrive);
       document.getElementById('gdrive-auto-sync').addEventListener('change', e => {
         state.settings.gdriveAutoSync = e.target.checked;
+        saveState();
+      });
+
+      // APPWRITE CLOUD AUTO-SYNC
+      function getAppwriteCfg() {
+        const s = state.settings || {};
+        return {
+          endpoint: (document.getElementById('aw-endpoint')?.value || s.awEndpoint || DEFAULT_APPWRITE.endpoint).replace(/\/+$/, ''),
+          projectId: (document.getElementById('aw-project-id')?.value || s.awProjectId || DEFAULT_APPWRITE.projectId).trim(),
+          apiKey: (document.getElementById('aw-api-key')?.value || s.awApiKey || DEFAULT_APPWRITE.apiKey).trim(),
+          dbId: DEFAULT_APPWRITE.dbId,
+          collectionId: DEFAULT_APPWRITE.collectionId,
+          docId: DEFAULT_APPWRITE.docId
+        };
+      }
+
+      function setAppwriteBadge(text, ok) {
+        const b = document.getElementById('appwrite-status-badge');
+        if (!b) return;
+        b.textContent = text;
+        b.className = ok
+          ? 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0'
+          : 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 shrink-0';
+      }
+
+      function awHeaders(cfg) {
+        return {
+          'Content-Type': 'application/json',
+          'X-Appwrite-Project': cfg.projectId,
+          'X-Appwrite-Key': cfg.apiKey
+        };
+      }
+
+      async function ensureAppwriteSchema(cfg) {
+        const headers = awHeaders(cfg);
+        // 1. Ensure Database exists
+        const dbRes = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}`, { headers });
+        if (dbRes.status === 404) {
+          await fetch(`${cfg.endpoint}/databases`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ databaseId: cfg.dbId, name: 'Nobal Tools DB' })
+          });
+        }
+        // 2. Ensure Collection exists
+        const colRes = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}`, { headers });
+        if (colRes.status === 404) {
+          await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ collectionId: cfg.collectionId, name: 'App State', documentSecurity: false })
+          });
+          await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/attributes/string`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ key: 'payload', size: 1000000, required: true })
+          });
+          await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/attributes/string`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ key: 'updatedAt', size: 64, required: false })
+          });
+          await new Promise(r => setTimeout(r, 1200));
+        }
+      }
+
+      async function syncToAppwrite(silent) {
+        const cfg = getAppwriteCfg();
+        if (!cfg.endpoint || !cfg.projectId || !cfg.apiKey) return;
+        try {
+          setAppwriteBadge('Syncing...', true);
+          const headers = awHeaders(cfg);
+          const docUrl = `${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents/${cfg.docId}`;
+          const payloadObj = { payload: JSON.stringify(state), updatedAt: new Date().toISOString() };
+
+          let res = await fetch(docUrl, {
+            method: 'PATCH',
+            headers,
+            body: JSON.stringify({ data: payloadObj })
+          });
+
+          if (res.status === 404) {
+            await ensureAppwriteSchema(cfg);
+            res = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ documentId: cfg.docId, data: payloadObj })
+            });
+          }
+
+          if (!res.ok) throw new Error('Appwrite sync error');
+          const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setAppwriteBadge(`Synced ${t}`, true);
+          if (!silent) showToast('All data synced to Appwrite Cloud!');
+        } catch (err) {
+          setAppwriteBadge('Sync Error', false);
+          if (!silent) showToast('Appwrite sync failed. Check network or key.', 'error');
+        }
+      }
+
+      async function pullFromAppwrite() {
+        const cfg = getAppwriteCfg();
+        try {
+          setAppwriteBadge('Restoring...', true);
+          const res = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents/${cfg.docId}`, {
+            headers: awHeaders(cfg)
+          });
+          if (!res.ok) throw new Error('No cloud backup found');
+          const doc = await res.json();
+          const rawPayload = doc.payload || (doc.data && doc.data.payload);
+          if (rawPayload) {
+            const parsed = JSON.parse(rawPayload);
+            if (parsed && parsed.settings && Array.isArray(parsed.items)) {
+              state = parsed;
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              renderAll();
+              setAppwriteBadge('Restored', true);
+              showToast('Data restored from Appwrite Cloud!');
+              return;
+            }
+          }
+          showToast('No valid data found in Appwrite.', 'warning');
+        } catch (err) {
+          setAppwriteBadge('Not Found', false);
+          showToast('Could not restore from Appwrite (try Sync Now first).', 'warning');
+        }
+      }
+
+      document.getElementById('aw-sync-now-btn').addEventListener('click', () => {
+        state.settings.awEndpoint = document.getElementById('aw-endpoint').value.trim();
+        state.settings.awProjectId = document.getElementById('aw-project-id').value.trim();
+        state.settings.awApiKey = document.getElementById('aw-api-key').value.trim();
+        state.settings.awAutoSync = document.getElementById('aw-auto-sync').checked;
+        saveState();
+        syncToAppwrite(false);
+      });
+      document.getElementById('aw-pull-btn').addEventListener('click', pullFromAppwrite);
+      document.getElementById('aw-auto-sync').addEventListener('change', e => {
+        state.settings.awAutoSync = e.target.checked;
         saveState();
       });
 
