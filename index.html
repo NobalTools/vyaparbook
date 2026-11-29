@@ -11,6 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -230,6 +231,16 @@
           </div>
         </div>
 
+        <div id="bills-bulk-bar" class="hidden bg-white px-4 py-2.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+            <input id="bills-select-all" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-brand-600" />
+            <span>Select All (<span id="bills-selected-count">0</span> selected)</span>
+          </label>
+          <button type="button" id="bills-delete-selected-btn" disabled class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white text-xs font-semibold shadow-sm transition">
+            Delete Selected
+          </button>
+        </div>
+
         <div id="bills-list" class="space-y-3"></div>
       </section>
 
@@ -273,7 +284,7 @@
 
               <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
                 <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
-                  <input id="scan-auto-add" type="checkbox" checked class="rounded border-emerald-400 text-emerald-600" />
+                  <input id="scan-auto-add" type="checkbox" class="rounded border-emerald-400 text-emerald-600" />
                   <span>Auto-Add Scanned Bill &amp; Update Stock</span>
                 </label>
                 <span class="text-[10px] font-semibold text-emerald-700">1-Click</span>
@@ -328,7 +339,7 @@
                   <p id="scan-grand-total" class="text-lg font-extrabold text-slate-900">₹0.00</p>
                 </div>
                 <button type="button" id="scan-save-bill-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50" disabled>
-                  Save Bill &amp; Update Stock
+                  Add Purchase Bill &amp; Update Stock
                 </button>
               </div>
             </div>
@@ -825,7 +836,11 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Current Stock *</label>
-            <input id="item-stock" type="number" min="0" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="item-modal-stock-minus" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base shrink-0">-</button>
+              <input id="item-stock" type="number" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm text-center font-bold" />
+              <button type="button" id="item-modal-stock-plus" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 font-bold text-base shrink-0">+</button>
+            </div>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
@@ -1018,12 +1033,6 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
           <span class="text-xs sm:text-sm font-bold text-slate-900">Invoice Preview</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5" id="modal-layout-switcher">
-          <button type="button" data-modal-layout="classic" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white">1. Nobal PDF</button>
-          <button type="button" data-modal-layout="modern" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">2. Boxed Grid</button>
-          <button type="button" data-modal-layout="thermal" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">3. Full GST+HSN</button>
-          <button type="button" data-modal-layout="compact" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">4. Gold Border</button>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3 sm:p-6">
@@ -1480,31 +1489,28 @@
                   </div>
                   ${badge}
                 </div>
-                <div class="grid grid-cols-3 gap-2 mt-3 p-2.5 rounded-xl bg-slate-50 text-xs">
-                  <div>
-                    <p class="text-[10px] text-slate-500">Sale Price</p>
-                    <p class="font-bold text-slate-900">${formatCurrency(item.salePrice)}</p>
+                <div class="grid grid-cols-4 divide-x divide-slate-200 mt-3 py-2.5 px-1 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                  <div class="px-1.5 min-w-0">
+                    <p class="text-[10px] text-slate-500 truncate">Sale Price</p>
+                    <p class="text-[11px] font-bold text-slate-900 mt-0.5 truncate">${formatCurrency(item.salePrice)}</p>
                   </div>
-                  <div>
-                    <p class="text-[10px] text-slate-500">Purchase</p>
-                    <p class="font-semibold text-slate-700">${formatCurrency(item.purchasePrice || 0)}</p>
+                  <div class="px-1.5 min-w-0">
+                    <p class="text-[10px] text-slate-500 truncate">Purchase</p>
+                    <p class="text-[11px] font-semibold text-slate-700 mt-0.5 truncate">${formatCurrency(item.purchasePrice || 0)}</p>
                   </div>
-                  <div>
-                    <p class="text-[10px] text-slate-500">GST</p>
-                    <p class="font-semibold text-slate-700">${item.gst}%</p>
+                  <div class="px-1.5 min-w-0">
+                    <p class="text-[10px] text-slate-500 truncate">GST</p>
+                    <p class="text-[11px] font-semibold text-slate-700 mt-0.5 truncate">${item.gst}%</p>
+                  </div>
+                  <div class="px-1.5 min-w-0">
+                    <p class="text-[10px] text-slate-500 truncate">Stock</p>
+                    <p class="text-[11px] font-bold mt-0.5 truncate ${isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-emerald-700'}">${item.stock} ${escapeHtml(item.unit)}</p>
                   </div>
                 </div>
               </div>
-              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-                <div class="flex items-center gap-1.5">
-                  <button type="button" data-stock-delta="-1" data-item-id="${item.id}" class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm">-</button>
-                  <span class="text-xs font-bold text-slate-800 px-1.5">${item.stock} ${escapeHtml(item.unit)}</span>
-                  <button type="button" data-stock-delta="1" data-item-id="${item.id}" class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-sm">+</button>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" data-edit-item="${item.id}" class="text-xs font-semibold text-brand-600 hover:underline">Edit</button>
-                  <button type="button" data-delete-item="${item.id}" class="text-xs font-semibold text-rose-600 hover:underline">Delete</button>
-                </div>
+              <div class="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <button type="button" data-edit-item="${item.id}" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-brand-600 transition">Edit</button>
+                <button type="button" data-delete-item="${item.id}" class="px-3 py-1 rounded-lg hover:bg-rose-50 text-xs font-semibold text-rose-600 transition">Delete</button>
               </div>
             </div>
           `;
@@ -1617,6 +1623,22 @@
       }
 
       // BILLS & INVOICES
+      let selectedBillIds = new Set();
+
+      function syncBillsBulkBar(filteredIds) {
+        const bar = document.getElementById('bills-bulk-bar');
+        const selAll = document.getElementById('bills-select-all');
+        const cntEl = document.getElementById('bills-selected-count');
+        const delBtn = document.getElementById('bills-delete-selected-btn');
+        if (!bar) return;
+
+        bar.classList.toggle('hidden', filteredIds.length === 0);
+        const activeSelected = filteredIds.filter(id => selectedBillIds.has(id));
+        if (cntEl) cntEl.textContent = String(activeSelected.length);
+        if (delBtn) delBtn.disabled = activeSelected.length === 0;
+        if (selAll) selAll.checked = filteredIds.length > 0 && activeSelected.length === filteredIds.length;
+      }
+
       function renderBills() {
         const q = (document.getElementById('bills-search').value || '').toLowerCase().trim();
         const typeFilter = document.getElementById('bills-type-filter').value;
@@ -1631,6 +1653,8 @@
           return matchQ && matchType && matchStatus;
         });
 
+        const filteredIds = filtered.map(b => b.id);
+        syncBillsBulkBar(filteredIds);
         const container = document.getElementById('bills-list');
         if (!filtered.length) {
           container.innerHTML = `
@@ -1650,9 +1674,12 @@
               ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Partial</span>'
               : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">Unpaid</span>';
 
+          const isChecked = selectedBillIds.has(b.id);
           return `
-            <div data-open-bill="${b.id}" class="bg-white rounded-2xl border border-slate-200 hover:border-brand-600 hover:shadow-md p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer transition">
-              <div class="space-y-1 min-w-0">
+            <div data-open-bill="${b.id}" class="bg-white rounded-2xl border ${isChecked ? 'border-brand-600 bg-indigo-50/20' : 'border-slate-200'} hover:border-brand-600 hover:shadow-md p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer transition">
+              <div class="flex items-start gap-3 min-w-0">
+                <input type="checkbox" data-bill-cb="${b.id}" ${isChecked ? 'checked' : ''} class="bill-select-cb mt-1 w-4 h-4 rounded border-slate-300 text-brand-600 cursor-pointer shrink-0" />
+                <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">${escapeHtml(b.number)}</span>
                   <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${b.type === 'sale' ? 'bg-indigo-50 text-brand-600' : 'bg-slate-800 text-white'}">${escapeHtml(b.type)}</span>
@@ -1661,6 +1688,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(b.partyName)}</h4>
                 <p class="text-xs text-slate-500">${b.items.length} item(s) &middot; Subtotal ${formatCurrency(b.subtotal)} + GST ${formatCurrency(b.gstTotal)}</p>
+                </div>
               </div>
               <div class="flex flex-wrap items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
                 <div class="text-left md:text-right">
@@ -1671,7 +1699,7 @@
                   <button type="button" data-view-bill="${b.id}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">View / Print</button>
                   <button type="button" data-wa-bill="${b.id}" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">WhatsApp</button>
                   ${due > 0.01 ? `<button type="button" data-pay-bill="${b.id}" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-brand-600 text-xs font-semibold">Mark Paid</button>` : ''}
-                  <button type="button" data-delete-bill="${b.id}" class="px-2.5 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold">Delete</button>
+                  <button type="button" data-delete-bill="${b.id}" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
                 </div>
               </div>
             </div>
@@ -1733,7 +1761,11 @@
       }
 
       function updateLineRowSummary(row) {
-        const qty = parseFloat(row.querySelector('.line-qty').value) || 0;
+        const itemId = row.querySelector('.line-item-select').value;
+        const invItem = state.items.find(i => i.id === itemId);
+        const billType = document.getElementById('bill-type').value;
+        const qtyInput = row.querySelector('.line-qty');
+        const qty = parseFloat(qtyInput.value) || 0;
         const rate = parseFloat(row.querySelector('.line-rate').value) || 0;
         const gstPct = parseFloat(row.querySelector('.line-gst').value) || 0;
         const unit = (row.querySelector('.line-unit').value || 'PCS').toUpperCase();
@@ -1741,9 +1773,53 @@
         const taxAmt = base * (gstPct / 100);
         const lineTotal = base + taxAmt;
 
-        row.querySelector('.line-qty-rate-text').textContent = `${qty} ${unit} x ${rate.toFixed(2)}`;
+        const isOverStock = billType === 'sale' && invItem && qty > invItem.stock;
+        const qtyRateEl = row.querySelector('.line-qty-rate-text');
+        qtyRateEl.textContent = isOverStock
+          ? `${qty} ${unit} x ${rate.toFixed(2)} (Stock: ${invItem.stock})`
+          : `${qty} ${unit} x ${rate.toFixed(2)}`;
+        qtyRateEl.className = isOverStock
+          ? 'line-qty-rate-text col-span-7 font-bold text-rose-600'
+          : 'line-qty-rate-text col-span-7 font-medium text-slate-800';
+        qtyInput.className = isOverStock
+          ? 'line-qty w-full px-2.5 py-1.5 rounded-lg border border-rose-400 bg-rose-50 text-rose-600 font-bold text-xs'
+          : 'line-qty w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs';
+
         row.querySelector('.line-tax-text').textContent = `${gstPct.toFixed(1)}% = ₹ ${Number(taxAmt.toFixed(2)).toLocaleString('en-IN')}`;
         row.querySelector('.line-total-text').textContent = `₹ ${Number(lineTotal.toFixed(2)).toLocaleString('en-IN')}`;
+      }
+
+      function setBillItemExactQty(itemId, exactQty, skipPickerRerender) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        const qty = Math.max(0, Number(exactQty) || 0);
+        const billType = document.getElementById('bill-type').value;
+        const rows = Array.from(document.querySelectorAll('.bill-line-row'));
+        let targetRow = rows.find(r => r.querySelector('.line-item-select').value === itemId);
+
+        if (qty <= 0) {
+          if (targetRow) targetRow.remove();
+        } else if (!targetRow) {
+          addBillLineRow();
+          targetRow = document.querySelector('#bill-lines-container .bill-line-row:last-child');
+          targetRow.querySelector('.line-item-select').value = itemId;
+          targetRow.querySelector('.line-item-name').textContent = item.name;
+          targetRow.querySelector('.line-unit').value = item.unit || 'PCS';
+          targetRow.querySelector('.line-rate').value = billType === 'sale' ? item.salePrice : (item.purchasePrice || item.salePrice);
+          targetRow.querySelector('.line-gst').value = item.gst ?? 18;
+          targetRow.querySelector('.line-qty').value = qty;
+          updateLineRowSummary(targetRow);
+        } else {
+          targetRow.querySelector('.line-qty').value = qty;
+          updateLineRowSummary(targetRow);
+        }
+
+        syncBillLinesVisibility();
+        recalcBillTotals();
+        const selectedCount = Array.from(document.querySelectorAll('.bill-line-row')).filter(r => r.querySelector('.line-item-select').value).length;
+        const sumEl = document.getElementById('picker-selected-summary');
+        if (sumEl) sumEl.textContent = `${selectedCount} item(s) in bill`;
+        if (!skipPickerRerender) renderItemPicker();
       }
 
       function setBillItemQty(itemId, delta) {
@@ -1803,22 +1879,23 @@
           const unitLabel = (item.unit || 'PCS').toUpperCase();
           const inBillQty = getBillLineQtyForItem(item.id);
           const badgeCls = pickerColors[idx % pickerColors.length];
+          const isOverStock = billType === 'sale' && inBillQty > item.stock;
           return `
-            <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+            <div data-picker-row="${item.id}" class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
               <div class="flex items-start gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl ${badgeCls} flex items-center justify-center font-bold text-sm shrink-0">${idx + 1}</div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
                   <p class="text-xs font-extrabold text-slate-800 mt-1">₹ ${Number(price).toLocaleString('en-IN')}/${escapeHtml(unitLabel)}</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Stock: ${Number(item.stock).toFixed(1)} ${escapeHtml(unitLabel)}</p>
+                  <p data-picker-stock-text="${item.id}" class="text-[11px] mt-0.5 ${isOverStock ? 'text-rose-600 font-bold' : 'text-slate-500'}">Stock: ${Number(item.stock).toFixed(1)} ${escapeHtml(unitLabel)}${isOverStock ? ' (Low/Exceeded!)' : ''}</p>
                 </div>
               </div>
               <div class="shrink-0">
                 ${inBillQty > 0 ? `
-                  <div class="inline-flex items-center rounded-xl border border-indigo-400 bg-indigo-50/50 overflow-hidden">
-                    <button type="button" data-picker-delta="-1" data-picker-id="${item.id}" class="px-2.5 py-1.5 text-brand-600 font-bold text-sm hover:bg-indigo-100">-</button>
-                    <span class="px-2.5 py-1.5 text-xs font-extrabold text-slate-900">${inBillQty}</span>
-                    <button type="button" data-picker-delta="1" data-picker-id="${item.id}" class="px-2.5 py-1.5 text-brand-600 font-bold text-sm hover:bg-indigo-100">+</button>
+                  <div data-picker-box="${item.id}" class="inline-flex items-center rounded-xl border ${isOverStock ? 'border-rose-400 bg-rose-50' : 'border-indigo-400 bg-indigo-50/50'} overflow-hidden">
+                    <button type="button" data-picker-delta="-1" data-picker-id="${item.id}" class="px-2.5 py-1.5 ${isOverStock ? 'text-rose-600 hover:bg-rose-100' : 'text-brand-600 hover:bg-indigo-100'} font-bold text-sm">-</button>
+                    <input type="number" min="0" step="any" data-picker-qty-input="${item.id}" value="${inBillQty}" class="w-12 text-center border-x py-1.5 text-xs font-extrabold focus:outline-none ${isOverStock ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-white border-indigo-200 text-slate-900'}" />
+                    <button type="button" data-picker-delta="1" data-picker-id="${item.id}" class="px-2.5 py-1.5 ${isOverStock ? 'text-rose-600 hover:bg-rose-100' : 'text-brand-600 hover:bg-indigo-100'} font-bold text-sm">+</button>
                   </div>
                 ` : `
                   <button type="button" data-picker-delta="1" data-picker-id="${item.id}" class="px-4 py-1.5 rounded-xl border border-indigo-400 text-brand-600 hover:bg-indigo-50 text-xs font-bold transition">
@@ -2493,13 +2570,6 @@
         };
         currentPrintBillId = bill.id;
         const layout = overrideLayout || state.settings.invoiceLayout || 'classic';
-        document.querySelectorAll('.modal-layout-btn').forEach(btn => {
-          const active = btn.dataset.modalLayout === layout;
-          btn.classList.toggle('bg-brand-600', active);
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('bg-slate-100', !active);
-          btn.classList.toggle('text-slate-700', !active);
-        });
         document.getElementById('invoice-print-body').innerHTML = buildInvoiceHtml(bill, state.settings, layout);
         openModal('invoice-print-modal');
       }
@@ -2585,38 +2655,64 @@
         openModal('wa-share-modal');
       }
 
-      // AI BILL SCANNER
+      // AI BILL SCANNER (Real OCR + Smart Line-Item Parser)
       function parseBillText(rawText) {
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let partyName = '';
         let invoiceNo = '';
         const extracted = [];
 
-        lines.forEach(line => {
-          const vendorMatch = line.match(/^(?:vendor|party|supplier|customer|from|to)\s*[:\-]\s*(.+)$/i);
-          if (vendorMatch) {
+        lines.forEach((line, idx) => {
+          const vendorMatch = line.match(/^(?:vendor|party|supplier|customer|from|m\/s|sold\s*by)\s*[:\-]?\s*(.+)$/i);
+          if (vendorMatch && !partyName) {
             partyName = vendorMatch[1].trim();
             return;
           }
-          const invMatch = line.match(/^(?:invoice|inv|bill)\s*(?:no|#|number)?\s*[:\-]\s*([A-Za-z0-9\-\/]+)$/i);
-          if (invMatch) {
+          const invMatch = line.match(/(?:invoice|inv|bill)\s*(?:no|#|number)?\s*[:\-.]?\s*([A-Za-z0-9\-\/]{3,})/i);
+          if (invMatch && !invoiceNo) {
             invoiceNo = invMatch[1].trim();
             return;
           }
-          // Match pattern: Item Name - Qty Unit @ Rate  OR  Item Name  Qty  Rate
-          const itemMatch1 = line.match(/^(.+?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]*)\s*@\s*(\d+(?:\.\d+)?)/);
-          const itemMatch2 = line.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(pcs|pc|set|box|kg|nos|mtr|pair)?\s*[x@]\s*(\d+(?:\.\d+)?)/i);
-          const m = itemMatch1 || itemMatch2;
-          if (m) {
+
+          // Skip header/total/summary lines
+          if (/^(?:s\.?no|sr\.?no|items?|description|hsn|qty|rate|tax|amount|subtotal|total|grand\s*total|cgst|sgst|igst|taxable|bank|ifsc|account|upi|gstin|pan|mobile|phone|date|page)/i.test(line)) {
+            return;
+          }
+
+          // Pattern 1: Item Name - Qty Unit @ Rate
+          const m1 = line.match(/^(.+?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*([a-zA-Z]*)\s*@\s*(\d+(?:[.,]\d+)?)/);
+          // Pattern 2: Item Name  Qty Unit x/@ Rate
+          const m2 = line.match(/^(.+?)\s+(\d+(?:\.\d+)?)\s*(pcs|pc|set|box|kg|nos|mtr|pair)?\s*[x@]\s*(\d+(?:[.,]\d+)?)/i);
+          // Pattern 3: Tabular OCR row: [SNo] ItemName [HSN] Qty [Unit] Rate [Tax] Amount
+          const m3 = line.match(/^(?:\d+\s+)?([A-Za-z][A-Za-z0-9\s\-\/\(\)\.]{2,}?)\s+(?:\d{4,8}\s+)?(\d+(?:\.\d+)?)\s*(pcs|pc|set|box|kg|nos|mtr|pair)?\s+(\d+(?:[.,]\d+)?)\s+(?:[\d.,]+\s+)*([\d,]+(?:\.\d+)?)$/i);
+
+          if (m1 || m2) {
+            const m = m1 || m2;
             extracted.push({
               name: m[1].trim(),
               qty: parseFloat(m[2]) || 1,
               unit: (m[3] || 'Pcs').trim() || 'Pcs',
-              rate: parseFloat(m[4]) || 0,
+              rate: parseFloat(String(m[4]).replace(/,/g, '')) || 0,
               gst: state.settings.defaultGst ?? 18
             });
+          } else if (m3) {
+            const qty = parseFloat(m3[2]) || 1;
+            const rate = parseFloat(String(m3[4]).replace(/,/g, '')) || 0;
+            if (qty > 0 && rate > 0) {
+              extracted.push({
+                name: m3[1].trim(),
+                qty,
+                unit: (m3[3] || 'Pcs').trim() || 'Pcs',
+                rate,
+                gst: state.settings.defaultGst ?? 18
+              });
+            }
           }
         });
+
+        if (!partyName && lines.length > 0 && !/invoice|tax|bill/i.test(lines[0])) {
+          partyName = lines[0].slice(0, 50);
+        }
 
         return { partyName, invoiceNo, extracted };
       }
@@ -3069,7 +3165,7 @@
       });
       document.getElementById('bills-scan-purchase-btn').addEventListener('click', () => {
         document.getElementById('scan-bill-type').value = 'purchase';
-        document.getElementById('scan-auto-add').checked = true;
+        document.getElementById('scan-auto-add').checked = false;
         switchTab('scanner');
       });
       document.getElementById('bills-new-purchase-btn').addEventListener('click', () => openBillModal('purchase'));
@@ -3084,15 +3180,19 @@
         if (el) el.addEventListener('input', renderSettingsLayoutPreview);
         if (el) el.addEventListener('change', renderSettingsLayoutPreview);
       });
-      document.querySelectorAll('.modal-layout-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (currentPrintBillId) openPrintInvoice(currentPrintBillId, btn.dataset.modalLayout);
-        });
-      });
       document.getElementById('topbar-add-item-btn').addEventListener('click', () => openItemModal());
       document.getElementById('add-item-btn').addEventListener('click', () => openItemModal());
       document.getElementById('topbar-add-party-btn').addEventListener('click', () => openPartyModal());
       document.getElementById('add-party-btn').addEventListener('click', () => openPartyModal());
+
+      document.getElementById('item-modal-stock-minus').addEventListener('click', () => {
+        const inp = document.getElementById('item-stock');
+        inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) - 1);
+      });
+      document.getElementById('item-modal-stock-plus').addEventListener('click', () => {
+        const inp = document.getElementById('item-stock');
+        inp.value = (parseInt(inp.value, 10) || 0) + 1;
+      });
 
       // Item Form Submit
       document.getElementById('item-form').addEventListener('submit', e => {
@@ -3230,6 +3330,37 @@
         if (!btn) return;
         setBillItemQty(btn.dataset.pickerId, parseInt(btn.dataset.pickerDelta, 10));
       });
+      document.getElementById('picker-items-list').addEventListener('input', e => {
+        const inp = e.target.closest('[data-picker-qty-input]');
+        if (!inp) return;
+        const id = inp.dataset.pickerQtyInput;
+        const val = parseFloat(inp.value);
+        if (!isNaN(val) && val > 0) {
+          setBillItemExactQty(id, val, true);
+          const item = state.items.find(i => i.id === id);
+          const billType = document.getElementById('bill-type').value;
+          const isOver = billType === 'sale' && item && val > item.stock;
+          inp.className = isOver
+            ? 'w-12 text-center border-x py-1.5 text-xs font-extrabold focus:outline-none bg-rose-50 border-rose-200 text-rose-600'
+            : 'w-12 text-center border-x py-1.5 text-xs font-extrabold focus:outline-none bg-white border-indigo-200 text-slate-900';
+          const box = document.querySelector(`[data-picker-box="${id}"]`);
+          if (box) {
+            box.className = `inline-flex items-center rounded-xl border ${isOver ? 'border-rose-400 bg-rose-50' : 'border-indigo-400 bg-indigo-50/50'} overflow-hidden`;
+          }
+          const stockEl = document.querySelector(`[data-picker-stock-text="${id}"]`);
+          if (stockEl && item) {
+            const unitLabel = (item.unit || 'PCS').toUpperCase();
+            stockEl.className = `text-[11px] mt-0.5 ${isOver ? 'text-rose-600 font-bold' : 'text-slate-500'}`;
+            stockEl.textContent = `Stock: ${Number(item.stock).toFixed(1)} ${unitLabel}${isOver ? ' (Low/Exceeded!)' : ''}`;
+          }
+        }
+      });
+      document.getElementById('picker-items-list').addEventListener('change', e => {
+        const inp = e.target.closest('[data-picker-qty-input]');
+        if (!inp) return;
+        const val = parseFloat(inp.value) || 0;
+        setBillItemExactQty(inp.dataset.pickerQtyInput, val, false);
+      });
       document.getElementById('bill-paid').addEventListener('input', () => {
         document.getElementById('bill-auto-full-paid').checked = false;
         recalcBillTotals();
@@ -3363,6 +3494,38 @@
         if (billCard) {
           openPrintInvoice(billCard.dataset.openBill);
         }
+      });
+
+      // Bills Multi-Select & Bulk Delete
+      document.getElementById('bills-list').addEventListener('change', e => {
+        const cb = e.target.closest('[data-bill-cb]');
+        if (!cb) return;
+        const id = cb.dataset.billCb;
+        if (cb.checked) selectedBillIds.add(id);
+        else selectedBillIds.delete(id);
+        renderBills();
+      });
+
+      document.getElementById('bills-select-all').addEventListener('change', e => {
+        const cbs = document.querySelectorAll('#bills-list [data-bill-cb]');
+        cbs.forEach(cb => {
+          if (e.target.checked) selectedBillIds.add(cb.dataset.billCb);
+          else selectedBillIds.delete(cb.dataset.billCb);
+        });
+        renderBills();
+      });
+
+      document.getElementById('bills-delete-selected-btn').addEventListener('click', () => {
+        const ids = Array.from(selectedBillIds).filter(id => state.bills.some(b => b.id === id));
+        if (!ids.length) return;
+        openConfirmModal('Delete Selected Bills', `Are you sure you want to delete ${ids.length} selected bill(s)?`, () => {
+          const idSet = new Set(ids);
+          state.bills = state.bills.filter(b => !idSet.has(b.id));
+          selectedBillIds.clear();
+          saveState();
+          renderAll();
+          showToast(`Deleted ${ids.length} bill(s)!`);
+        });
       });
 
       // Bills List Delegation
@@ -3727,8 +3890,7 @@
       document.getElementById('invoice-pdf-btn').addEventListener('click', () => {
         const bill = state.bills.find(b => String(b.id) === String(currentPrintBillId));
         if (!bill) return;
-        const activeLayoutBtn = document.querySelector('.modal-layout-btn.bg-brand-600');
-        const layout = (activeLayoutBtn && activeLayoutBtn.dataset.modalLayout) || state.settings.invoiceLayout || 'classic';
+        const layout = state.settings.invoiceLayout || 'classic';
 
         if (generateVectorInvoicePDF(bill, state.settings, layout)) {
           return;
@@ -3759,22 +3921,44 @@
         document.getElementById('scanner-run-btn').click();
       });
 
-      document.getElementById('scanner-file-input').addEventListener('change', e => {
+      document.getElementById('scanner-file-input').addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;
         if (file.type.startsWith('image/')) {
           const reader = new FileReader();
-          reader.onload = ev => {
+          reader.onload = async ev => {
             document.getElementById('scanner-preview-img').src = ev.target.result;
             document.getElementById('scanner-preview-box').classList.remove('hidden');
-            if (!document.getElementById('scanner-raw-text').value.trim()) {
-              document.getElementById('scanner-raw-text').value =
-                'Vendor: Bharat Industrial Supplies\n' +
-                'Invoice: SCAN-' + Math.floor(100 + Math.random() * 900) + '\n' +
-                'Stanley Claw Hammer 16oz - 6 pcs @ 410\n' +
-                'M10 Heavy Anchor Bolts (50 Pack) - 4 box @ 480';
+            const badge = document.getElementById('scanner-status-badge');
+            const animLine = document.getElementById('scanner-anim-line');
+            badge.textContent = 'Reading image (OCR)...';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
+            animLine.classList.remove('hidden');
+
+            try {
+              if (typeof Tesseract !== 'undefined') {
+                const result = await Tesseract.recognize(ev.target.result, 'eng');
+                const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
+                animLine.classList.add('hidden');
+                document.getElementById('scanner-raw-text').value = ocrText;
+                if (ocrText) {
+                  document.getElementById('scanner-run-btn').click();
+                } else {
+                  badge.textContent = 'No text detected';
+                  badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+                  showToast('Could not read text from image. You can type/edit items on the right.', 'warning');
+                }
+              } else {
+                animLine.classList.add('hidden');
+                badge.textContent = 'OCR loading...';
+                showToast('OCR engine is still loading. Paste bill text or add rows on the right.', 'warning');
+              }
+            } catch (err) {
+              animLine.classList.add('hidden');
+              badge.textContent = 'OCR failed';
+              badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+              showToast('Could not read image automatically. Please add or edit rows on the right.', 'warning');
             }
-            document.getElementById('scanner-run-btn').click();
           };
           reader.readAsDataURL(file);
         } else {
@@ -4576,15 +4760,33 @@
               headers,
               body: JSON.stringify({ documentId: cfg.docId, data: payloadObj })
             });
+            if (res.status === 400) {
+              await new Promise(r => setTimeout(r, 1800));
+              res = await fetch(`${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ documentId: cfg.docId, data: payloadObj })
+              });
+            }
           }
 
-          if (!res.ok) throw new Error('Appwrite sync error');
+          if (!res.ok) {
+            let errMsg = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              if (errJson && errJson.message) errMsg = errJson.message;
+            } catch (e) {}
+            throw new Error(errMsg);
+          }
           const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           setAppwriteBadge(`Synced ${t}`, true);
           if (!silent) showToast('All data synced to Appwrite Cloud!');
         } catch (err) {
           setAppwriteBadge('Sync Error', false);
-          if (!silent) showToast('Appwrite sync failed. Check network or key.', 'error');
+          const msg = (err && err.message && err.message !== 'Failed to fetch')
+            ? `Appwrite: ${err.message}`
+            : 'Network/CORS blocked: Add "nobaltools.github.io" in Appwrite Console -> Platforms -> Web App.';
+          if (!silent) showToast(msg, 'error');
         }
       }
 
