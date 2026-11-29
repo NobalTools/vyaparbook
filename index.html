@@ -260,6 +260,19 @@
             </button>
           </div>
 
+          <div class="mb-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3.5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex items-center justify-between mb-1">
+                <label for="scan-gemini-key" class="text-xs font-bold text-slate-800">Gemini Vision AI Key (Free Tier — Accurate Bill Scan)</label>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-brand-600 hover:underline">Get Free Key &rarr;</a>
+              </div>
+              <input id="scan-gemini-key" type="password" placeholder="Paste free Gemini API key (AIza...) for 95%+ accurate bill scanning" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
+            </div>
+            <button type="button" id="scan-save-key-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0 transition">
+              Save Key
+            </button>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <!-- Left: Upload / Paste -->
             <div class="space-y-4">
@@ -1171,7 +1184,8 @@
             taxMode: 'cgst_sgst',
             invTerms: '10 day return policy.',
             showUpi: true,
-            showSig: true
+            showSig: true,
+            geminiApiKey: 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ'
           },
           items: [
             { id: 'itm_1', name: 'Bosch Angle Grinder GWS 600', sku: 'NT-PWR-101', category: 'Power Tools', salePrice: 2850, purchasePrice: 2400, stock: 14, unit: 'Pcs', gst: 18, lowStock: 5 },
@@ -1395,6 +1409,9 @@
         if (activeTab === 'parties') renderParties();
         if (activeTab === 'items') renderItems();
         if (activeTab === 'reports') renderReports();
+        if (activeTab === 'scanner' && document.getElementById('scan-gemini-key')) {
+          document.getElementById('scan-gemini-key').value = state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ';
+        }
         if (activeTab === 'settings') renderSettings();
       }
 
@@ -3911,6 +3928,12 @@
       });
 
       // AI Scanner Events
+      document.getElementById('scan-save-key-btn').addEventListener('click', () => {
+        state.settings.geminiApiKey = document.getElementById('scan-gemini-key').value.trim();
+        saveState();
+        showToast(state.settings.geminiApiKey ? 'Gemini AI Key saved!' : 'Gemini AI Key cleared.');
+      });
+
       document.getElementById('scanner-load-sample-btn').addEventListener('click', () => {
         document.getElementById('scanner-raw-text').value =
           'Vendor: Bharat Industrial Supplies\n' +
@@ -3936,6 +3959,56 @@
             animLine.classList.remove('hidden');
 
             try {
+              const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ').trim();
+              if (geminiKey) {
+                badge.textContent = 'Scanning with Gemini AI...';
+                const base64Data = ev.target.result.split(',')[1];
+                const mimeType = file.type || 'image/jpeg';
+                const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    contents: [{
+                      parts: [
+                        { text: 'Extract this Indian GST purchase/sale bill into strict JSON ONLY (no markdown fences) with keys: {"partyName": string, "invoiceNo": string, "items": [{"name": string, "hsn": string, "qty": number, "unit": string, "rate": number, "gst": number}]}. Use taxable unit rate (excluding GST) for rate and GST percentage like 18 for gst.' },
+                        { inlineData: { mimeType, data: base64Data } }
+                      ]
+                    }]
+                  })
+                });
+                if (!gRes.ok) {
+                  let errMsg = `HTTP ${gRes.status}`;
+                  try { const ej = await gRes.json(); if (ej?.error?.message) errMsg = ej.error.message; } catch (e) {}
+                  throw new Error(errMsg);
+                }
+                const gJson = await gRes.json();
+                const rawOut = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleaned = rawOut.replace(/```json|```/gi, '').trim();
+                const parsed = JSON.parse(cleaned);
+                animLine.classList.add('hidden');
+                document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
+                document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
+                scannedItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
+                  name: String(it.name || 'Item').trim(),
+                  hsn: String(it.hsn || '').trim(),
+                  qty: parseFloat(it.qty) || 1,
+                  unit: String(it.unit || 'Pcs').trim(),
+                  rate: parseFloat(it.rate) || 0,
+                  gst: parseFloat(it.gst) || (state.settings.defaultGst ?? 18)
+                }));
+                document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
+                renderScannedItems();
+                badge.textContent = `Gemini AI: ${scannedItems.length} items`;
+                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                const autoAdd = document.getElementById('scan-auto-add') && document.getElementById('scan-auto-add').checked;
+                if (scannedItems.length && autoAdd) {
+                  saveScannedBill(true);
+                } else {
+                  showToast(`Gemini AI extracted ${scannedItems.length} item(s)!`);
+                }
+                return;
+              }
+
               if (typeof Tesseract !== 'undefined') {
                 const result = await Tesseract.recognize(ev.target.result, 'eng');
                 const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
