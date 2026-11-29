@@ -4737,6 +4737,7 @@
       document.getElementById('settings-form').addEventListener('submit', e => {
         e.preventDefault();
         state.settings = {
+          ...state.settings,
           bizName: document.getElementById('set-biz-name').value.trim() || 'Nobal Tools',
           bizSub: document.getElementById('set-biz-sub').value.trim(),
           phone: document.getElementById('set-biz-phone').value.trim(),
@@ -5220,6 +5221,10 @@
                 state.settings.geminiApiKey = localKey;
               }
               try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+              const keyInp = document.getElementById('scan-gemini-key');
+              if (keyInp && state.settings.geminiApiKey) {
+                keyInp.value = state.settings.geminiApiKey;
+              }
               renderAll();
               const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
               setAppwriteBadge(silent ? `Synced ${t}` : 'Restored', true);
