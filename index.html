@@ -4,11 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#4f39c9" />
-  <title>Nobel Tools — Billing &amp; Inventory App</title>
+  <title>Nobal Tools — Billing &amp; Inventory App</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -78,18 +80,18 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden bg-slate-50">
+<body class="min-h-screen flex flex-col md:flex-row overflow-x-hidden bg-slate-50">
 
   <div id="toast-container" class="fixed top-4 right-4 z-[120] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 md:px-0"></div>
 
   <!-- DESKTOP SIDEBAR NAVIGATION -->
-  <aside class="hidden lg:flex lg:w-64 xl:w-72 bg-slate-900 text-white flex-col shrink-0 min-h-screen sticky top-0 h-screen select-none z-20 no-print">
+  <aside class="hidden md:flex md:w-64 lg:w-72 bg-slate-900 text-white flex-col shrink-0 min-h-screen sticky top-0 h-screen select-none z-20 no-print">
     <div class="p-5 border-b border-slate-800 flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center font-extrabold text-lg shadow-lg shadow-indigo-950/50">
         NT
       </div>
       <div class="min-w-0">
-        <h1 id="sidebar-biz-name" class="font-bold text-base tracking-tight truncate">Nobel Tools</h1>
+        <h1 id="sidebar-biz-name" class="font-bold text-base tracking-tight truncate">Nobal Tools</h1>
         <p id="sidebar-biz-sub" class="text-xs text-slate-400 truncate">Billing &amp; Inventory</p>
       </div>
     </div>
@@ -135,13 +137,13 @@
   </aside>
 
   <!-- MAIN CONTENT AREA -->
-  <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-6">
+  <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-6">
     <!-- MOBILE HEADER -->
-    <header class="lg:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 no-print">
+    <header class="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-20 no-print">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center font-extrabold text-sm">NT</div>
         <div>
-          <h1 id="mobile-biz-name" class="font-bold text-sm leading-tight">Nobel Tools</h1>
+          <h1 id="mobile-biz-name" class="font-bold text-sm leading-tight">Nobal Tools</h1>
           <p class="text-[11px] text-slate-400">Billing &amp; Inventory</p>
         </div>
       </div>
@@ -156,12 +158,12 @@
     </header>
 
     <!-- TOP BAR (DESKTOP) -->
-    <header class="hidden lg:flex items-center justify-between gap-4 flex-wrap bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-10 no-print">
-      <div class="min-w-0 flex-1">
-        <h2 id="page-title" class="text-lg font-bold text-slate-900 truncate">Dashboard</h2>
+    <header class="hidden md:flex items-center justify-between bg-white border-b border-slate-200 px-6 py-3.5 sticky top-0 z-10 no-print">
+      <div>
+        <h2 id="page-title" class="text-lg font-bold text-slate-900">Dashboard</h2>
         <p id="page-subtitle" class="text-xs text-slate-500">Overview of sales, inventory, and party balances</p>
       </div>
-      <div class="flex items-center gap-2.5 shrink-0">
+      <div class="flex items-center gap-2.5">
         <button type="button" id="topbar-scan-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
           <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/></svg>
           <span>Scan Bill</span>
@@ -198,22 +200,34 @@
 
       <!-- TAB 2: BILLS & INVOICES -->
       <section id="tab-bills" class="tab-section hidden space-y-4">
-        <div class="grid grid-cols-2 gap-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm lg:flex lg:items-center">
-          <input id="bills-search" type="text" placeholder="Search invoice #, party name..." class="col-span-2 w-full min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 lg:flex-1 lg:w-auto lg:min-w-[180px]" />
-          <input type="hidden" id="bills-type-filter" value="all" />
-          <button type="button" id="bills-type-filter-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition lg:w-auto lg:shrink-0">
-            <span>All Types</span><span class="text-slate-400">&#9662;</span>
-          </button>
-          <input type="hidden" id="bills-status-filter" value="all" />
-          <button type="button" id="bills-status-filter-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition lg:w-auto lg:shrink-0">
-            <span>All Status</span><span class="text-slate-400">&#9662;</span>
-          </button>
-          <button type="button" id="bills-new-purchase-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition lg:w-auto lg:shrink-0 lg:ml-auto">
-            + Purchase
-          </button>
-          <button type="button" id="bills-new-sale-btn" class="col-span-1 w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition lg:w-auto lg:shrink-0">
-            + New Sale Bill
-          </button>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="bills-search" type="text" placeholder="Search by invoice #, party name..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white transition" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <input type="hidden" id="bills-type-filter" value="all" />
+              <button type="button" id="bills-type-filter-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                <span>All Types</span><span class="text-slate-400">&#9662;</span>
+              </button>
+              <input type="hidden" id="bills-status-filter" value="all" />
+              <button type="button" id="bills-status-filter-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                <span>All Status</span><span class="text-slate-400">&#9662;</span>
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="bills-scan-purchase-btn" class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-brand-600 text-xs font-semibold transition">
+                Scan Purchase Bill
+              </button>
+              <button type="button" id="bills-new-purchase-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">
+                + Purchase Bill
+              </button>
+              <button type="button" id="bills-new-sale-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+                + New Sale Bill
+              </button>
+            </div>
+          </div>
         </div>
 
         <div id="bills-list" class="space-y-3"></div>
@@ -257,9 +271,17 @@
                 <textarea id="scanner-raw-text" rows="5" placeholder="Example:&#10;Vendor: Bharat Industrial Supplies&#10;Invoice: BIS-2026-412&#10;Bosch Angle Grinder GWS 600 - 4 pcs @ 2450&#10;Taparia Screwdriver Set 840 - 10 pcs @ 320&#10;M10 Anchor Bolts Box - 5 box @ 480" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
               </div>
 
+              <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+                  <input id="scan-auto-add" type="checkbox" checked class="rounded border-emerald-400 text-emerald-600" />
+                  <span>Auto-Add Scanned Bill &amp; Update Stock</span>
+                </label>
+                <span class="text-[10px] font-semibold text-emerald-700">1-Click</span>
+              </div>
+
               <button type="button" id="scanner-run-btn" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span>Extract Bill Details with AI</span>
+                <span>Scan &amp; Auto-Add Purchase Bill</span>
               </button>
             </div>
 
@@ -316,15 +338,22 @@
 
       <!-- TAB 4: PARTIES -->
       <section id="tab-parties" class="tab-section hidden space-y-4">
-        <div class="grid grid-cols-2 gap-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm lg:flex lg:items-center">
-          <input id="parties-search" type="text" placeholder="Search party name, phone, GSTIN..." class="col-span-2 w-full min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 lg:flex-1 lg:w-auto lg:min-w-[180px]" />
-          <input type="hidden" id="parties-type-filter" value="all" />
-          <button type="button" id="parties-type-filter-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition lg:w-auto lg:shrink-0">
-            <span>All Parties</span><span class="text-slate-400">&#9662;</span>
-          </button>
-          <button type="button" id="add-party-btn" class="col-span-1 w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition lg:w-auto lg:shrink-0 lg:ml-auto">
-            + Add Party
-          </button>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="parties-search" type="text" placeholder="Search party name, phone, GSTIN..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white transition" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+            <div>
+              <input type="hidden" id="parties-type-filter" value="all" />
+              <button type="button" id="parties-type-filter-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                <span>All Parties</span><span class="text-slate-400">&#9662;</span>
+              </button>
+            </div>
+            <button type="button" id="add-party-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+              + Add Party
+            </button>
+          </div>
         </div>
 
         <div id="parties-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -332,19 +361,26 @@
 
       <!-- TAB 5: ITEMS & INVENTORY -->
       <section id="tab-items" class="tab-section hidden space-y-4">
-        <div class="grid grid-cols-2 gap-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm lg:flex lg:items-center">
-          <input id="items-search" type="text" placeholder="Search item name, SKU, category..." class="col-span-2 w-full min-w-0 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 lg:flex-1 lg:w-auto lg:min-w-[180px]" />
-          <input type="hidden" id="items-stock-filter" value="all" />
-          <button type="button" id="items-stock-filter-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition lg:w-auto lg:shrink-0">
-            <span>All Items</span><span class="text-slate-400">&#9662;</span>
-          </button>
-          <input type="hidden" id="items-category-filter" value="all" />
-          <button type="button" id="items-category-filter-btn" class="col-span-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition lg:w-auto lg:shrink-0">
-            <span>All Categories</span><span class="text-slate-400">&#9662;</span>
-          </button>
-          <button type="button" id="add-item-btn" class="col-span-2 w-full px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition lg:w-auto lg:shrink-0 lg:ml-auto">
-            + Add Item
-          </button>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="items-search" type="text" placeholder="Search item name, SKU/HSN, category..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-600 focus:bg-white transition" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <input type="hidden" id="items-stock-filter" value="all" />
+              <button type="button" id="items-stock-filter-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                <span>All Items</span><span class="text-slate-400">&#9662;</span>
+              </button>
+              <input type="hidden" id="items-category-filter" value="all" />
+              <button type="button" id="items-category-filter-btn" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                <span>All Categories</span><span class="text-slate-400">&#9662;</span>
+              </button>
+            </div>
+            <button type="button" id="add-item-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+              + Add Item
+            </button>
+          </div>
         </div>
 
         <div id="items-cards-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -387,96 +423,159 @@
       </section>
 
       <!-- TAB 7: SETTINGS -->
-      <section id="tab-settings" class="tab-section hidden space-y-5">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <form id="settings-form" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">Business &amp; Billing Settings</h3>
-              <p class="text-xs text-slate-500">Configure your business profile, invoice layout template, GST mode, and footer notes</p>
-            </div>
+      <section id="tab-settings" class="tab-section hidden space-y-4">
+        <form id="settings-form" class="space-y-4">
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
-                <input id="set-biz-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          <!-- SECTION 1: BUSINESS DETAILS -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button type="button" data-settings-toggle="sec-business" class="settings-sec-btn w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-brand-600 flex items-center justify-center font-bold text-xs shrink-0">01</div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Business Details</h3>
+                  <p class="text-xs text-slate-500">Shop name, phone, GSTIN, PAN, address, UPI &amp; bank details</p>
+                </div>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Tagline / Subtitle</label>
-                <input id="set-biz-sub" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+              <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <div id="sec-business" class="settings-sec-body p-5 pt-2 border-t border-slate-100 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+                  <input id="set-biz-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tagline / Subtitle</label>
+                  <input id="set-biz-sub" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                  <input id="set-biz-phone" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Email (Optional)</label>
+                  <input id="set-biz-email" type="email" placeholder="billing@nobaltools.in" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN</label>
+                  <input id="set-biz-gstin" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">PAN Number</label>
+                  <input id="set-biz-pan" type="text" placeholder="ARMPK6610M" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">UPI ID (for payment QR &amp; notes)</label>
+                  <input id="set-biz-upi" type="text" placeholder="nobaltools@upi" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account Holder</label>
+                  <input id="set-bank-holder" type="text" placeholder="Raju Bhai" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name &amp; Branch</label>
+                  <input id="set-bank-name" type="text" placeholder="Kamrej" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Account Number</label>
+                  <input id="set-bank-acc" type="text" placeholder="9090909090" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
+                  <input id="set-bank-ifsc" type="text" placeholder="KKBK0000787" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
+                </div>
               </div>
+
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
-                <input id="set-biz-phone" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Business Address</label>
+                <textarea id="set-biz-address" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Email (Optional)</label>
-                <input id="set-biz-email" type="email" placeholder="billing@nobeltools.in" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN</label>
-                <input id="set-biz-gstin" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">UPI ID (for payment notes)</label>
-                <input id="set-biz-upi" type="text" placeholder="nobeltools@upi" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">PAN Number</label>
-                <input id="set-biz-pan" type="text" placeholder="ARMPK6610M" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Default GST (%)</label>
-                <input id="set-default-gst" type="number" min="0" max="28" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Prefix</label>
-                <input id="set-inv-prefix" type="text" placeholder="2026-27/" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Starting Serial Number</label>
-                <input id="set-inv-start" type="number" min="1" placeholder="966" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Account Holder</label>
-                <input id="set-bank-holder" type="text" placeholder="Raju Bhai" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Bank Name &amp; Branch</label>
-                <input id="set-bank-name" type="text" placeholder="Kamrej" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Account Number</label>
-                <input id="set-bank-acc" type="text" placeholder="9090909090" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">IFSC Code</label>
-                <input id="set-bank-ifsc" type="text" placeholder="KKBK0000787" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Tax Breakdown Mode</label>
-                <select id="set-tax-mode" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
-                  <option value="cgst_sgst">CGST + SGST (Intra-State)</option>
-                  <option value="igst">IGST (Inter-State)</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Default Invoice Terms</label>
-                <input id="set-inv-terms" type="text" placeholder="Goods once sold will not be taken back." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  Save Business Details
+                </button>
               </div>
             </div>
+          </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Business Address</label>
-              <textarea id="set-biz-address" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+          <!-- SECTION 2: BILLING SETTINGS -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button type="button" data-settings-toggle="sec-billing" class="settings-sec-btn w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center font-bold text-xs shrink-0">02</div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Billing Settings</h3>
+                  <p class="text-xs text-slate-500">Default GST %, invoice prefix, serial number, tax mode &amp; terms</p>
+                </div>
+              </div>
+              <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <div id="sec-billing" class="settings-sec-body hidden p-5 pt-3 border-t border-slate-100 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Default GST (%)</label>
+                  <input id="set-default-gst" type="number" min="0" max="28" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tax Breakdown Mode</label>
+                  <select id="set-tax-mode" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="cgst_sgst">CGST + SGST (Intra-State)</option>
+                    <option value="igst">IGST (Inter-State)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Prefix</label>
+                  <input id="set-inv-prefix" type="text" placeholder="2026-27/" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Starting Serial Number</label>
+                  <input id="set-inv-start" type="number" min="1" placeholder="966" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Default Invoice Terms</label>
+                  <input id="set-inv-terms" type="text" placeholder="10 day return policy." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap items-center gap-4">
+                  <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input id="set-show-upi" type="checkbox" class="rounded border-slate-300 text-brand-600" />
+                    <span>Show UPI ID on Invoice</span>
+                  </label>
+                  <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input id="set-show-sig" type="checkbox" class="rounded border-slate-300 text-brand-600" />
+                    <span>Show Authorised Signatory</span>
+                  </label>
+                </div>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  Save Billing Settings
+                </button>
+              </div>
             </div>
+          </div>
 
-            <!-- 4 INVOICE LAYOUT TEMPLATES -->
-            <div class="pt-2 border-t border-slate-100">
-              <label class="block text-xs font-bold text-slate-800 mb-2">Bill / Invoice Layout (Choose 1 of 4)</label>
+          <!-- SECTION 2: BILLING INVOICE LAYOUT -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button type="button" data-settings-toggle="sec-layout" class="settings-sec-btn w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">03</div>
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Billing Invoice Layout</h3>
+                  <p class="text-xs text-slate-500">Choose from 4 invoice templates with live A4 preview</p>
+                </div>
+              </div>
+              <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <div id="sec-layout" class="settings-sec-body hidden p-5 pt-3 border-t border-slate-100 space-y-4">
               <input type="hidden" id="set-invoice-layout" value="classic" />
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="layout-picker-grid">
                 <button type="button" data-layout-choice="classic" class="layout-card text-left p-3 rounded-xl border-2 border-brand-600 bg-indigo-50/50 transition">
-                  <div class="text-xs font-bold text-slate-900">1. Nobel PDF (Exact)</div>
+                  <div class="text-xs font-bold text-slate-900">1. Nobal PDF (Exact)</div>
                   <p class="text-[11px] text-slate-500 mt-0.5">Grey bar, Bank &amp; UPI QR</p>
                 </button>
                 <button type="button" data-layout-choice="modern" class="layout-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition">
@@ -493,56 +592,123 @@
                 </button>
               </div>
 
-              <!-- LIVE INVOICE LAYOUT PREVIEW -->
-              <div class="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
+              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5">
                 <div class="flex items-center justify-between mb-2.5">
                   <span class="text-xs font-bold text-slate-700">Live Layout Preview</span>
-                  <span id="settings-preview-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600">Classic GST</span>
+                  <span id="settings-preview-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600">1. Nobal PDF (Exact)</span>
                 </div>
                 <div id="settings-layout-preview" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm overflow-x-auto"></div>
               </div>
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  Save Layout Setting
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </form>
+
+        <!-- SECTION 04: STOCKS & ITEM -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <button type="button" data-settings-toggle="sec-stock-import" class="settings-sec-btn w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-violet-50 text-violet-700 flex items-center justify-center font-bold text-xs shrink-0">04</div>
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Stocks &amp; Item</h3>
+                <p class="text-xs text-slate-500">Import items &amp; stock in bulk from an Excel (.xlsx) file</p>
+              </div>
+            </div>
+            <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+
+          <div id="sec-stock-import" class="settings-sec-body hidden p-5 pt-3 border-t border-slate-100 space-y-3.5">
+            <p class="text-xs text-slate-600">Upload an Excel (<code class="px-1 py-0.5 bg-slate-100 rounded">.xlsx</code>, <code class="px-1 py-0.5 bg-slate-100 rounded">.xls</code>, or <code class="px-1 py-0.5 bg-slate-100 rounded">.csv</code>) file with columns: <strong>Item Name, SKU / HSN, Category, Sale Price, Purchase Price, Stock, Unit, GST (%)</strong>.</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" id="download-stock-template-btn" class="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold text-left flex items-center justify-between transition">
+                <span>Download Sample Excel Template</span>
+                <span class="text-xs text-brand-600">.xlsx</span>
+              </button>
+              <button type="button" id="export-stock-excel-btn" class="py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-xs sm:text-sm font-semibold text-left flex items-center justify-between transition">
+                <span>Export Current Stock to Excel</span>
+                <span class="text-xs text-emerald-600">.xlsx</span>
+              </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-4 pt-1">
-              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                <input id="set-show-upi" type="checkbox" class="rounded border-slate-300 text-brand-600" />
-                <span>Show UPI ID on Invoice</span>
-              </label>
-              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-                <input id="set-show-sig" type="checkbox" class="rounded border-slate-300 text-brand-600" />
-                <span>Show Authorised Signatory</span>
-              </label>
+            <label for="import-stock-excel-input" class="block border-2 border-dashed border-emerald-300 hover:border-emerald-500 rounded-2xl p-5 text-center cursor-pointer bg-emerald-50/40 hover:bg-emerald-50/70 transition">
+              <input id="import-stock-excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+              <p class="text-sm font-bold text-emerald-800">Click to Import Stock Excel File (.xlsx)</p>
+              <p class="text-xs text-emerald-700/80 mt-1">New items are added &amp; matching items update their stock automatically</p>
+            </label>
+
+            <div id="stock-import-status" class="hidden rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- SECTION 05: DATA & BACKUP -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <button type="button" data-settings-toggle="sec-backup" class="settings-sec-btn w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-xs shrink-0">05</div>
+              <div>
+                <h3 class="text-sm sm:text-base font-bold text-slate-900">Data &amp; Backup</h3>
+                <p class="text-xs text-slate-500">Export JSON backup, restore data, or reset demo records</p>
+              </div>
+            </div>
+            <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+
+          <div id="sec-backup" class="settings-sec-body hidden p-5 pt-3 border-t border-slate-100 space-y-3">
+            <!-- GOOGLE DRIVE AUTO-SYNC -->
+            <div class="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold text-slate-900">Google Drive Auto-Sync</h4>
+                  <p class="text-[11px] text-slate-600">Automatically save &amp; sync all bills, items &amp; parties to your Google ID</p>
+                </div>
+                <span id="gdrive-status-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 shrink-0">Not Connected</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                <div class="sm:col-span-2">
+                  <label for="gdrive-client-id" class="block text-[11px] font-semibold text-slate-700 mb-1">Google OAuth Client ID (for your live GitHub Pages site)</label>
+                  <input id="gdrive-client-id" type="text" placeholder="1234567890-xxxx.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
+                </div>
+                <button type="button" id="gdrive-connect-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+                  Connect Google Drive
+                </button>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="gdrive-auto-sync" type="checkbox" checked class="rounded border-slate-300 text-brand-600" />
+                  <span>Auto-Sync on every change</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="gdrive-pull-btn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">Restore from Drive</button>
+                  <button type="button" id="gdrive-sync-now-btn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Sync Now</button>
+                </div>
+              </div>
             </div>
 
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition">
-              Save All Settings
+            <p class="text-xs text-slate-500 pt-1">Local browser backup &amp; manual JSON export:</p>
+            <button type="button" id="export-json-btn" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold text-left flex items-center justify-between transition">
+              <span>Export Full Backup (JSON)</span>
+              <span class="text-xs text-brand-600">Download</span>
             </button>
-          </form>
-
-          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4 h-fit">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">Data &amp; Backup</h3>
-              <p class="text-xs text-slate-500">All data is automatically saved in your browser's localStorage.</p>
-            </div>
-            <div class="space-y-2.5">
-              <button type="button" id="export-json-btn" class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold text-left flex items-center justify-between transition">
-                <span>Export Full Backup (JSON)</span>
-                <span class="text-xs text-brand-600">Download</span>
-              </button>
-              <label class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold flex items-center justify-between cursor-pointer transition">
-                <span>Restore Backup from JSON</span>
-                <span class="text-xs text-brand-600">Upload</span>
-                <input id="import-json-input" type="file" accept=".json" class="hidden" />
-              </label>
-              <button type="button" id="load-demo-data-btn" class="w-full py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 text-brand-600 text-sm font-semibold text-left flex items-center justify-between transition">
-                <span>Restore Sample Demo Data</span>
-                <span class="text-xs">Reset to Demo</span>
-              </button>
-              <button type="button" id="clear-all-data-btn" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-rose-600 text-sm font-semibold text-left flex items-center justify-between transition">
-                <span>Clear All App Data</span>
-                <span class="text-xs">Erase</span>
-              </button>
-            </div>
+            <label class="w-full py-2.5 px-4 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-800 text-sm font-semibold flex items-center justify-between cursor-pointer transition">
+              <span>Restore Backup from JSON</span>
+              <span class="text-xs text-brand-600">Upload</span>
+              <input id="import-json-input" type="file" accept=".json" class="hidden" />
+            </label>
+            <button type="button" id="load-demo-data-btn" class="w-full py-2.5 px-4 rounded-xl border border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 text-brand-600 text-sm font-semibold text-left flex items-center justify-between transition">
+              <span>Restore Sample Demo Data</span>
+              <span class="text-xs">Reset to Demo</span>
+            </button>
+            <button type="button" id="clear-all-data-btn" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-rose-600 text-sm font-semibold text-left flex items-center justify-between transition">
+              <span>Clear All App Data</span>
+              <span class="text-xs">Erase</span>
+            </button>
           </div>
         </div>
       </section>
@@ -550,7 +716,7 @@
   </div>
 
   <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex items-center justify-around py-1.5 z-30 no-print" id="mobile-nav">
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex items-center justify-around py-1.5 z-30 no-print" id="mobile-nav">
     <button type="button" data-tab="dashboard" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 text-brand-600">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
       <span class="text-[10px] font-semibold">Home</span>
@@ -819,7 +985,7 @@
           <span class="text-xs sm:text-sm font-bold text-slate-900">Invoice Preview</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5" id="modal-layout-switcher">
-          <button type="button" data-modal-layout="classic" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white">1. Nobel PDF</button>
+          <button type="button" data-modal-layout="classic" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-brand-600 text-white">1. Nobal PDF</button>
           <button type="button" data-modal-layout="modern" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">2. Boxed Grid</button>
           <button type="button" data-modal-layout="thermal" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">3. Full GST+HSN</button>
           <button type="button" data-modal-layout="compact" class="modal-layout-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700">4. Gold Border</button>
@@ -933,7 +1099,7 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'nobel_tools_billing_v1';
+      const STORAGE_KEY = 'nobal_tools_billing_v1';
 
       function getDefaultData() {
         const today = new Date().toISOString().slice(0, 10);
@@ -942,18 +1108,18 @@
 
         return {
           settings: {
-            bizName: 'Nobel Tools',
+            bizName: 'Nobal Tools',
             bizSub: 'Industrial & Hardware Supplies',
             phone: '9876543210',
-            email: 'billing@nobeltools.in',
+            email: 'billing@nobaltools.in',
             gstin: '24AABCN1234F1Z5',
             address: 'GIDC Industrial Estate, Odhav, Ahmedabad, Gujarat',
             pan: 'ARMPK6610M',
             invPrefix: '2026-27/',
             invStart: 966,
             defaultGst: 18,
-            upiId: 'nobeltools@upi',
-            bankHolder: 'Nobel Tools',
+            upiId: 'nobaltools@upi',
+            bankHolder: 'Nobal Tools',
             bankName: 'Kamrej Branch',
             bankAcc: '9090909090',
             bankIfsc: 'KKBK0000787',
@@ -1043,7 +1209,7 @@
 
       function loadState() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('nobel_tools_billing_v1');
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.settings && Array.isArray(parsed.items) && Array.isArray(parsed.parties) && Array.isArray(parsed.bills)) {
@@ -1056,11 +1222,18 @@
         return getDefaultData();
       }
 
+      let gdriveAccessToken = null;
+      let gdriveSyncTimer = null;
+
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         } catch (e) {
           // Ignore storage quota / sandbox restrictions
+        }
+        if (gdriveAccessToken && state.settings && state.settings.gdriveAutoSync !== false) {
+          clearTimeout(gdriveSyncTimer);
+          gdriveSyncTimer = setTimeout(() => syncToGoogleDrive(true), 1200);
         }
       }
 
@@ -1144,7 +1317,7 @@
           btn.classList.toggle('text-slate-500', !isMatch);
         });
 
-        const meta = tabMeta[tab] || ['Nobel Tools', ''];
+        const meta = tabMeta[tab] || ['Nobal Tools', ''];
         document.getElementById('page-title').textContent = meta[0];
         document.getElementById('page-subtitle').textContent = meta[1];
 
@@ -1153,9 +1326,9 @@
 
       // RENDER ALL
       function renderAll() {
-        document.getElementById('sidebar-biz-name').textContent = state.settings.bizName || 'Nobel Tools';
+        document.getElementById('sidebar-biz-name').textContent = state.settings.bizName || 'Nobal Tools';
         document.getElementById('sidebar-biz-sub').textContent = state.settings.bizSub || 'Billing & Inventory';
-        document.getElementById('mobile-biz-name').textContent = state.settings.bizName || 'Nobel Tools';
+        document.getElementById('mobile-biz-name').textContent = state.settings.bizName || 'Nobal Tools';
 
         if (activeTab === 'dashboard') renderDashboard();
         if (activeTab === 'bills') renderBills();
@@ -1172,15 +1345,12 @@
         const receivable = state.parties.filter(p => p.type === 'customer').reduce((s, p) => s + Math.max(0, p.balance), 0);
         const lowStockItems = state.items.filter(i => i.stock <= i.lowStock);
         const stockValue = state.items.reduce((s, i) => s + (i.stock * (i.purchasePrice || i.salePrice)), 0);
-        const saleCount = state.bills.filter(b => b.type === 'sale').length;
-        const purchaseCount = state.bills.filter(b => b.type === 'purchase').length;
-        const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
         const kpis = [
-          { label: 'Total Sales', value: formatCurrency(totalSales), sub: `${plural(saleCount, 'invoice')} · View GSTR-1`, color: 'text-emerald-600', bg: 'bg-emerald-50', gotoReport: 'gstr1' },
-          { label: 'Total Purchases', value: formatCurrency(totalPurchases), sub: `${plural(purchaseCount, 'bill')} · View GSTR-2`, color: 'text-brand-600', bg: 'bg-indigo-50', gotoReport: 'gstr2' },
+          { label: 'Total Sales', value: formatCurrency(totalSales), sub: `${state.bills.filter(b => b.type === 'sale').length} invoices · View GSTR-1`, color: 'text-emerald-600', bg: 'bg-emerald-50', gotoReport: 'gstr1' },
+          { label: 'Total Purchases', value: formatCurrency(totalPurchases), sub: `${state.bills.filter(b => b.type === 'purchase').length} bills · View GSTR-2`, color: 'text-brand-600', bg: 'bg-indigo-50', gotoReport: 'gstr2' },
           { label: 'Reports', value: 'GSTR-1 & 2', sub: 'Sales, Purchase, Stock · Open', color: 'text-amber-600', bg: 'bg-amber-50', gotoReport: 'gstr1' },
-          { label: 'Inventory Value', value: formatCurrency(stockValue), sub: plural(lowStockItems.length, 'low stock alert'), color: lowStockItems.length ? 'text-rose-600' : 'text-slate-700', bg: lowStockItems.length ? 'bg-rose-50' : 'bg-slate-100' }
+          { label: 'Inventory Value', value: formatCurrency(stockValue), sub: `${lowStockItems.length} low stock alerts`, color: lowStockItems.length ? 'text-rose-600' : 'text-slate-700', bg: lowStockItems.length ? 'bg-rose-50' : 'bg-slate-100' }
         ];
 
         document.getElementById('dashboard-kpi-grid').innerHTML = kpis.map(k => `
@@ -1746,7 +1916,7 @@
             <div>
               <p class="font-bold text-slate-900 uppercase text-[10px]">PAYMENT QR CODE</p>
               <p class="text-slate-500 mt-0.5">UPI ID:</p>
-              <p class="font-semibold text-slate-800">${escapeHtml(s.upiId || 'nobeltools@upi')}</p>
+              <p class="font-semibold text-slate-800">${escapeHtml(s.upiId || 'nobaltools@upi')}</p>
               <p class="text-[9px] text-slate-400 mt-1">GPay &middot; PhonePe &middot; Paytm &middot; UPI</p>
             </div>
             ${QR_SVG}
@@ -2007,7 +2177,7 @@
                     <div>
                       <p class="font-bold text-slate-900">Payment QR Code</p>
                       <p class="text-slate-600 mt-0.5">UPI ID:</p>
-                      <p class="font-semibold text-slate-900">${escapeHtml(s.upiId || 'nobeltools@upi')}</p>
+                      <p class="font-semibold text-slate-900">${escapeHtml(s.upiId || 'nobaltools@upi')}</p>
                       <p class="text-[9px] text-slate-500 mt-1 font-semibold">PhonePe &middot; G Pay &middot; Paytm &middot; UPI</p>
                     </div>
                     ${s.showUpi !== false ? QR_SVG : ''}
@@ -2118,7 +2288,7 @@
           `;
         }
 
-        // LAYOUT 1: EXACT NOBEL TOOLS PDF TEMPLATE
+        // LAYOUT 1: EXACT NOBAL TOOLS PDF TEMPLATE
         const avgGst = bill.items.length ? (bill.items[0].gst || 18) : 18;
         const halfGst = (avgGst / 2);
         const taxSummaryRows = s.taxMode === 'igst'
@@ -2225,7 +2395,7 @@
                     <div>
                       <p class="font-extrabold uppercase text-[10px] text-slate-900">PAYMENT QR CODE</p>
                       <p class="text-slate-600 mt-0.5">UPI ID:</p>
-                      <p class="font-semibold text-slate-900">${escapeHtml(s.upiId || 'nobeltools@upi')}</p>
+                      <p class="font-semibold text-slate-900">${escapeHtml(s.upiId || 'nobaltools@upi')}</p>
                       <p class="text-[9px] text-slate-500 mt-1 font-semibold">PhonePe &middot; G Pay &middot; Paytm &middot; UPI</p>
                     </div>
                     ${QR_SVG}
@@ -2635,7 +2805,7 @@
         const isIgst = state.settings.taxMode === 'igst';
         if (activeReport === 'stock') {
           return {
-            baseName: 'Nobel-Tools-Stock-Valuation',
+            baseName: 'Nobal-Tools-Stock-Valuation',
             sheetName: 'Stock Valuation',
             headers: ['Item Name', 'SKU / HSN', 'Category', 'Stock', 'Unit', 'Purchase Rate', 'Sale Price', 'Stock Value'],
             rows: state.items.map(i => [
@@ -2647,7 +2817,7 @@
         }
         if (activeReport === 'parties') {
           return {
-            baseName: 'Nobel-Tools-Party-Ledger',
+            baseName: 'Nobal-Tools-Party-Ledger',
             sheetName: 'Party Ledger',
             headers: ['Party Name', 'Type', 'Phone', 'GSTIN', 'Address', 'Balance'],
             rows: state.parties.map(p => [
@@ -2659,7 +2829,7 @@
           const outGst = state.bills.filter(b => b.type === 'sale').reduce((s, b) => s + b.gstTotal, 0);
           const inGst = state.bills.filter(b => b.type === 'purchase').reduce((s, b) => s + b.gstTotal, 0);
           return {
-            baseName: 'Nobel-Tools-GST-Summary',
+            baseName: 'Nobal-Tools-GST-Summary',
             sheetName: 'GST Summary',
             headers: ['Particulars', 'Amount (INR)'],
             rows: [
@@ -2676,7 +2846,7 @@
           : isGstr2
             ? state.bills.filter(b => b.type === 'purchase')
             : state.bills;
-        const baseName = isGstr1 ? 'Nobel-Tools-GSTR1-Sales' : isGstr2 ? 'Nobel-Tools-GSTR2-Purchase' : 'Nobel-Tools-Bills-Report';
+        const baseName = isGstr1 ? 'Nobal-Tools-GSTR1-Sales' : isGstr2 ? 'Nobal-Tools-GSTR2-Purchase' : 'Nobal-Tools-Bills-Report';
         const sheetName = isGstr1 ? 'GSTR-1 Sales' : isGstr2 ? 'GSTR-2 Purchase' : 'Bills';
 
         return {
@@ -2734,7 +2904,7 @@
 
       // SETTINGS
       const layoutNames = {
-        classic: '1. Nobel PDF (Exact)',
+        classic: '1. Nobal PDF (Exact)',
         modern: '2. Boxed Grid',
         thermal: '3. Full GST + HSN',
         compact: '4. Gold Border GST'
@@ -2746,7 +2916,7 @@
         const layout = document.getElementById('set-invoice-layout').value || 'classic';
         document.getElementById('settings-preview-badge').textContent = layoutNames[layout] || 'Classic GST';
         const draftSettings = {
-          bizName: document.getElementById('set-biz-name').value.trim() || state.settings.bizName || 'Nobel Tools',
+          bizName: document.getElementById('set-biz-name').value.trim() || state.settings.bizName || 'Nobal Tools',
           bizSub: document.getElementById('set-biz-sub').value.trim() || state.settings.bizSub || '',
           phone: document.getElementById('set-biz-phone').value.trim() || state.settings.phone || '',
           pan: document.getElementById('set-biz-pan').value.trim().toUpperCase() || state.settings.pan || '',
@@ -2760,7 +2930,9 @@
           taxMode: document.getElementById('set-tax-mode').value || 'cgst_sgst',
           invTerms: document.getElementById('set-inv-terms').value.trim(),
           showUpi: document.getElementById('set-show-upi').checked,
-          showSig: document.getElementById('set-show-sig').checked
+          showSig: document.getElementById('set-show-sig').checked,
+          gdriveClientId: (document.getElementById('gdrive-client-id') ? document.getElementById('gdrive-client-id').value.trim() : '') || state.settings.gdriveClientId || '',
+          gdriveAutoSync: document.getElementById('gdrive-auto-sync') ? document.getElementById('gdrive-auto-sync').checked : true
         };
         const sampleBill = state.bills[0] || {
           type: 'sale',
@@ -2814,6 +2986,10 @@
         document.getElementById('set-biz-upi').value = s.upiId || '';
         document.getElementById('set-show-upi').checked = s.showUpi !== false;
         document.getElementById('set-show-sig').checked = s.showSig !== false;
+        if (document.getElementById('gdrive-client-id')) {
+          document.getElementById('gdrive-client-id').value = s.gdriveClientId || '';
+          document.getElementById('gdrive-auto-sync').checked = s.gdriveAutoSync !== false;
+        }
         selectLayoutCard(s.invoiceLayout || 'classic');
       }
 
@@ -2833,6 +3009,11 @@
       // Topbar / Sidebar Quick Actions
       ['sidebar-new-bill-btn', 'mobile-new-bill-btn', 'topbar-new-bill-btn', 'bills-new-sale-btn'].forEach(id => {
         document.getElementById(id).addEventListener('click', () => openBillModal('sale'));
+      });
+      document.getElementById('bills-scan-purchase-btn').addEventListener('click', () => {
+        document.getElementById('scan-bill-type').value = 'purchase';
+        document.getElementById('scan-auto-add').checked = true;
+        switchTab('scanner');
       });
       document.getElementById('bills-new-purchase-btn').addEventListener('click', () => openBillModal('purchase'));
       document.getElementById('topbar-scan-btn').addEventListener('click', () => switchTab('scanner'));
@@ -3162,75 +3343,341 @@
         }
       });
 
+      function fmtRs(val) {
+        const num = Number(val) || 0;
+        return 'Rs. ' + num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function generateVectorInvoicePDF(bill, s, layout) {
+        const jsPDFCtor = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+        if (!jsPDFCtor) return false;
+
+        const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = 210;
+        const margin = 12;
+        const contentW = pageW - margin * 2;
+        let y = 14;
+
+        const partyObj = state.parties.find(p => p.id === bill.partyId) || {};
+        const partyAddress = partyObj.address || 'Gujarat';
+        const partyGstin = partyObj.gstin || '';
+        const due = Math.max(0, bill.grandTotal - bill.paid);
+        const totalQty = bill.items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+        const words = numberToWordsINR(bill.grandTotal);
+        const isBoxed = layout === 'modern' || layout === 'thermal';
+        const isGold = layout === 'compact';
+
+        // Top Title Row
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.setTextColor(15, 23, 42);
+        const docTitle = bill.type === 'sale' ? (layout === 'modern' ? 'BILL OF SUPPLY' : 'TAX INVOICE') : 'PURCHASE BILL';
+        doc.text(docTitle, margin, y);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.rect(margin + 32, y - 4, 38, 5.5);
+        doc.text('ORIGINAL FOR RECIPIENT', margin + 34, y - 0.3);
+        y += 5;
+
+        const boxTop = y;
+        if (isGold) {
+          doc.setDrawColor(217, 119, 6);
+          doc.setLineWidth(0.6);
+        } else {
+          doc.setDrawColor(30, 41, 59);
+          doc.setLineWidth(0.35);
+        }
+
+        // Header Section
+        const hdrH = 28;
+        if (isBoxed || isGold) {
+          doc.rect(margin, y, contentW, hdrH);
+          doc.line(margin + contentW * 0.56, y, margin + contentW * 0.56, y + hdrH);
+        }
+
+        // NT Badge
+        doc.setFillColor(51, 65, 85);
+        doc.roundedRect(margin + 3, y + 4, 13, 10, 1.5, 1.5, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10);
+        doc.text('NT', margin + 6.5, y + 10.5);
+
+        // Business Info
+        doc.setTextColor(15, 23, 42);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.text(String(s.bizName || 'Nobal Tools'), margin + 19, y + 7);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        const addrLines = doc.splitTextToSize(String(s.address || ''), 78);
+        doc.text(addrLines.slice(0, 2), margin + 19, y + 11.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`GSTIN: ${s.gstin || '-'}   Mobile: ${s.phone || '-'}`, margin + 19, y + 20.5);
+        doc.text(`PAN Number: ${s.pan || '-'}`, margin + 19, y + 24.8);
+
+        // Right Header: Invoice No & Date
+        const rx = margin + contentW * 0.58;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.text('Invoice No.', rx + 4, y + 10);
+        doc.text('Invoice Date', rx + 44, y + 10);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.text(String(bill.number || ''), rx + 4, y + 16);
+        doc.text(String(bill.date || ''), rx + 44, y + 16);
+
+        y += hdrH;
+        if (!isBoxed && !isGold) {
+          doc.line(margin, y, margin + contentW, y);
+        }
+
+        // BILL TO / SHIP TO
+        const partyH = 20;
+        if (isBoxed || isGold) {
+          doc.rect(margin, y, contentW, partyH);
+          doc.line(margin + contentW * 0.5, y, margin + contentW * 0.5, y + partyH);
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('BILL TO', margin + 3, y + 5);
+        doc.text('SHIP TO', margin + contentW * 0.5 + 3, y + 5);
+
+        doc.setTextColor(15, 23, 42);
+        doc.setFontSize(9);
+        doc.text(String(bill.partyName || '').toUpperCase(), margin + 3, y + 10);
+        doc.text(String(bill.partyName || '').toUpperCase(), margin + contentW * 0.5 + 3, y + 10);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Place of Supply: ${partyAddress}`, margin + 3, y + 14.5);
+        doc.text(`Mobile: ${bill.partyPhone || '-'}`, margin + 3, y + 18.2);
+        doc.text(String(partyAddress).slice(0, 48), margin + contentW * 0.5 + 3, y + 14.5);
+
+        y += partyH + 2;
+
+        // ITEMS TABLE
+        const cols = [
+          { label: 'S.NO.', w: 12, align: 'center' },
+          { label: 'ITEMS', w: 66, align: 'left' },
+          { label: 'HSN', w: 22, align: 'center' },
+          { label: 'QTY.', w: 20, align: 'center' },
+          { label: 'RATE', w: 20, align: 'right' },
+          { label: 'TAX', w: 22, align: 'right' },
+          { label: 'AMOUNT', w: 24, align: 'right' }
+        ];
+
+        // Header Row
+        doc.setFillColor(226, 232, 240);
+        doc.rect(margin, y, contentW, 7, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.setTextColor(15, 23, 42);
+        let cx = margin;
+        cols.forEach(c => {
+          const tx = c.align === 'right' ? cx + c.w - 2 : c.align === 'center' ? cx + c.w / 2 : cx + 2;
+          doc.text(c.label, tx, y + 4.8, { align: c.align });
+          cx += c.w;
+        });
+        y += 7;
+
+        // Item Rows
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8);
+        bill.items.forEach((it, idx) => {
+          const invMatch = state.items.find(x => x.id === it.itemId) || {};
+          const hsn = it.hsn || invMatch.sku || '8205';
+          const base = it.qty * it.rate;
+          const tax = base * (it.gst / 100);
+          const amt = base + tax;
+          const rowH = 9;
+
+          doc.setDrawColor(203, 213, 225);
+          doc.rect(margin, y, contentW, rowH);
+          const vals = [
+            String(idx + 1),
+            String(it.name || '').slice(0, 36),
+            String(hsn),
+            `${it.qty} ${(it.unit || 'PCS').toUpperCase()}`,
+            Number(it.rate).toLocaleString('en-IN'),
+            `${Number(tax.toFixed(2)).toLocaleString('en-IN')} (${it.gst}%)`,
+            Number(amt.toFixed(2)).toLocaleString('en-IN')
+          ];
+          cx = margin;
+          cols.forEach((c, ci) => {
+            const tx = c.align === 'right' ? cx + c.w - 2 : c.align === 'center' ? cx + c.w / 2 : cx + 2;
+            doc.text(vals[ci], tx, y + 5.8, { align: c.align });
+            cx += c.w;
+          });
+          y += rowH;
+        });
+
+        // TOTAL / RECEIVED / BALANCE ROWS
+        doc.setDrawColor(30, 41, 59);
+        doc.setFillColor(241, 245, 249);
+        doc.rect(margin, y, contentW, 7, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('TOTAL', margin + 96, y + 4.8, { align: 'right' });
+        doc.text(String(totalQty), margin + 110, y + 4.8, { align: 'center' });
+        doc.text(fmtRs(bill.gstTotal), margin + 160, y + 4.8, { align: 'right' });
+        doc.text(fmtRs(bill.grandTotal), margin + contentW - 2, y + 4.8, { align: 'right' });
+        y += 7;
+
+        doc.rect(margin, y, contentW, 6.5);
+        doc.text('RECEIVED AMOUNT', margin + 96, y + 4.4, { align: 'right' });
+        doc.text(fmtRs(bill.paid), margin + contentW - 2, y + 4.4, { align: 'right' });
+        y += 6.5;
+
+        doc.rect(margin, y, contentW, 6.5);
+        doc.text('BALANCE AMOUNT', margin + 96, y + 4.4, { align: 'right' });
+        doc.text(fmtRs(due), margin + contentW - 2, y + 4.4, { align: 'right' });
+        y += 9.5;
+
+        // HSN SUMMARY TABLE (for Full GST + HSN or Classic)
+        if (layout === 'thermal' || layout === 'classic') {
+          const hsnMap = {};
+          bill.items.forEach(it => {
+            const invMatch = state.items.find(x => x.id === it.itemId) || {};
+            const hsn = it.hsn || invMatch.sku || '8205';
+            const base = it.qty * it.rate;
+            const tax = base * (it.gst / 100);
+            const key = `${hsn}__${it.gst}`;
+            if (!hsnMap[key]) hsnMap[key] = { hsn, gst: it.gst, taxable: 0, tax: 0 };
+            hsnMap[key].taxable += base;
+            hsnMap[key].tax += tax;
+          });
+          const hsnRows = Object.values(hsnMap);
+          const isIgst = s.taxMode === 'igst';
+
+          doc.setFillColor(226, 232, 240);
+          doc.rect(margin, y, contentW, 7, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.2);
+          doc.text('HSN/SAC', margin + 12, y + 4.7, { align: 'center' });
+          doc.text('Taxable Value', margin + 45, y + 4.7, { align: 'right' });
+          if (isIgst) {
+            doc.text('IGST Rate', margin + 85, y + 4.7, { align: 'right' });
+            doc.text('IGST Amt', margin + 125, y + 4.7, { align: 'right' });
+          } else {
+            doc.text('CGST Rate', margin + 72, y + 4.7, { align: 'right' });
+            doc.text('CGST Amt', margin + 98, y + 4.7, { align: 'right' });
+            doc.text('SGST Rate', margin + 124, y + 4.7, { align: 'right' });
+            doc.text('SGST Amt', margin + 150, y + 4.7, { align: 'right' });
+          }
+          doc.text('Total Tax', margin + contentW - 2, y + 4.7, { align: 'right' });
+          y += 7;
+
+          doc.setFont('helvetica', 'normal');
+          hsnRows.forEach(r => {
+            doc.rect(margin, y, contentW, 6.5);
+            doc.text(String(r.hsn), margin + 12, y + 4.4, { align: 'center' });
+            doc.text(fmtRs(r.taxable), margin + 45, y + 4.4, { align: 'right' });
+            if (isIgst) {
+              doc.text(`${r.gst}%`, margin + 85, y + 4.4, { align: 'right' });
+              doc.text(fmtRs(r.tax), margin + 125, y + 4.4, { align: 'right' });
+            } else {
+              doc.text(`${r.gst / 2}%`, margin + 72, y + 4.4, { align: 'right' });
+              doc.text(fmtRs(r.tax / 2), margin + 98, y + 4.4, { align: 'right' });
+              doc.text(`${r.gst / 2}%`, margin + 124, y + 4.4, { align: 'right' });
+              doc.text(fmtRs(r.tax / 2), margin + 150, y + 4.4, { align: 'right' });
+            }
+            doc.text(fmtRs(r.tax), margin + contentW - 2, y + 4.4, { align: 'right' });
+            y += 6.5;
+          });
+          y += 3;
+        }
+
+        // WORDS + BANK + QR BOX
+        doc.rect(margin, y, contentW, 11);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.5);
+        doc.text('Total Amount (in words)', margin + 3, y + 4.5);
+        doc.setFont('helvetica', 'normal');
+        doc.text(words, margin + 3, y + 9);
+        y += 11;
+
+        const footerH = 28;
+        doc.rect(margin, y, contentW, footerH);
+        doc.line(margin + contentW * 0.5, y, margin + contentW * 0.5, y + footerH);
+
+        // Bank Details
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('Bank Details', margin + 3, y + 5.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.text(`Name: ${s.bankHolder || s.bizName || '-'}`, margin + 3, y + 10.5);
+        doc.text(`IFSC Code: ${s.bankIfsc || '-'}`, margin + 3, y + 15);
+        doc.text(`Account No: ${s.bankAcc || '-'}`, margin + 3, y + 19.5);
+        doc.text(`Bank: ${s.bankName || '-'}`, margin + 3, y + 24);
+
+        // Payment QR Code
+        const qx = margin + contentW * 0.5 + 3;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.text('Payment QR Code', qx, y + 5.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.text(`UPI ID: ${s.upiId || 'nobaltools@upi'}`, qx, y + 10.5);
+        doc.setFontSize(7);
+        doc.setTextColor(100, 116, 139);
+        doc.text('PhonePe | GPay | Paytm | UPI', qx, y + 15.5);
+
+        // Draw crisp vector QR box on right
+        const qrX = margin + contentW - 23;
+        const qrY = y + 4;
+        doc.setDrawColor(148, 163, 184);
+        doc.rect(qrX, qrY, 20, 20);
+        doc.setFillColor(15, 23, 42);
+        const qrPattern = [
+          [1,1,1,0,1,0,1,1,1],
+          [1,0,1,0,0,1,1,0,1],
+          [1,1,1,0,1,0,1,1,1],
+          [0,0,0,1,0,1,0,0,0],
+          [1,0,1,1,1,0,1,1,0],
+          [0,1,0,0,1,1,0,0,1],
+          [1,1,1,0,1,0,1,0,1],
+          [1,0,1,0,0,1,0,1,0],
+          [1,1,1,0,1,1,1,0,1]
+        ];
+        qrPattern.forEach((row, r) => {
+          row.forEach((cell, c) => {
+            if (cell) doc.rect(qrX + 1 + c * 2, qrY + 1 + r * 2, 1.8, 1.8, 'F');
+          });
+        });
+
+        const safeNum = (bill.number || 'Invoice').replace(/[^A-Za-z0-9_-]/g, '-');
+        const filename = `Nobal-Tools-${safeNum}.pdf`;
+        const blob = doc.output('blob');
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}!`);
+        return true;
+      }
+
       // Invoice Download PDF, Print & WA
       document.getElementById('invoice-pdf-btn').addEventListener('click', () => {
         const bill = state.bills.find(b => String(b.id) === String(currentPrintBillId));
         if (!bill) return;
-        const safeNum = (bill.number || 'Invoice').replace(/[^A-Za-z0-9_-]/g, '-');
-        const filename = `Nobel-Tools-${safeNum}.pdf`;
-        const btn = document.getElementById('invoice-pdf-btn');
-
-        // Determine currently selected layout in modal
         const activeLayoutBtn = document.querySelector('.modal-layout-btn.bg-brand-600');
         const layout = (activeLayoutBtn && activeLayoutBtn.dataset.modalLayout) || state.settings.invoiceLayout || 'classic';
 
-        if (typeof html2pdf !== 'undefined') {
-          btn.disabled = true;
-          btn.textContent = 'Generating PDF...';
-
-          // Force exact A4 desktop layout (never mobile-stacked) inside a fixed 760px off-screen wrapper
-          const rawInvoiceHtml = buildInvoiceHtml(bill, state.settings, layout)
-            .replace(/grid-cols-1 sm:grid-cols-2/g, 'grid-cols-2')
-            .replace(/grid-cols-1 sm:grid-cols-3/g, 'grid-cols-3')
-            .replace(/flex-col sm:flex-row/g, 'flex-row')
-            .replace(/sm:items-start/g, 'items-start')
-            .replace(/sm:min-w-\[250px\]/g, 'min-w-[250px]')
-            .replace(/sm:border-r/g, 'border-r')
-            .replace(/sm:text-right/g, 'text-right');
-
-          // html2canvas measures a 0px-tall box for position:fixed/absolute nodes,
-          // which produced an empty (blank) PDF. Keep the host and the captured
-          // node in normal flow and shove the host off-screen instead.
-          const a4Host = document.createElement('div');
-          a4Host.style.cssText = 'position:static;margin-left:-12000px;width:760px;background:#ffffff;padding:20px;';
-          const a4Wrap = document.createElement('div');
-          a4Wrap.style.cssText = 'position:static;width:760px;background:#ffffff;';
-          a4Wrap.innerHTML = rawInvoiceHtml;
-          a4Host.appendChild(a4Wrap);
-          // html2canvas crops from the current scroll offset, so park the page at the
-          // top and put the sheet first in the document for the duration of the capture.
-          const prevScrollY = window.scrollY;
-          window.scrollTo(0, 0);
-          document.body.insertBefore(a4Host, document.body.firstChild);
-
-          // html2pdf clamps the capture to the page area, so keep the PDF margin at 0
-          // and let the 20px padding on the host act as the printed margin.
-          const opt = {
-            margin: 0,
-            filename,
-            image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-          };
-
-          html2pdf().set(opt).from(a4Wrap).save().then(() => {
-            a4Host.remove();
-            window.scrollTo(0, prevScrollY);
-            btn.disabled = false;
-            btn.textContent = 'Download PDF';
-            showToast(`Downloaded ${filename}!`);
-          }).catch(() => {
-            a4Host.remove();
-            window.scrollTo(0, prevScrollY);
-            btn.disabled = false;
-            btn.textContent = 'Download PDF';
-            showToast('PDF generation failed; opening print dialog...', 'warning');
-            try { window.print(); } catch (e) {}
-          });
-        } else {
-          showToast('Opening print dialog to save PDF...', 'warning');
-          try { window.print(); } catch (e) {}
+        if (generateVectorInvoicePDF(bill, state.settings, layout)) {
+          return;
         }
+        showToast('Opening print dialog to save PDF...', 'warning');
+        try { window.print(); } catch (e) {}
       });
 
       document.getElementById('invoice-print-btn').addEventListener('click', () => {
@@ -3306,7 +3753,12 @@
           badge.className = scannedItems.length
             ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
             : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
-          showToast(scannedItems.length ? 'Bill scanned & items extracted!' : 'Could not detect item lines. Use "Name - Qty Unit @ Rate" format.', scannedItems.length ? 'success' : 'warning');
+          const autoAdd = document.getElementById('scan-auto-add') && document.getElementById('scan-auto-add').checked;
+          if (scannedItems.length && autoAdd) {
+            saveScannedBill(true);
+          } else {
+            showToast(scannedItems.length ? 'Bill scanned & items extracted!' : 'Could not detect item lines. Use "Name - Qty Unit @ Rate" format.', scannedItems.length ? 'success' : 'warning');
+          }
         }, 550);
       });
 
@@ -3336,10 +3788,10 @@
         }
       });
 
-      document.getElementById('scan-save-bill-btn').addEventListener('click', () => {
+      function saveScannedBill(autoTriggered) {
         if (!scannedItems.length) return;
-        const billType = document.getElementById('scan-bill-type').value;
-        const partyName = document.getElementById('scan-party-name').value.trim() || 'Scanned Party';
+        const billType = document.getElementById('scan-bill-type').value || 'purchase';
+        const partyName = document.getElementById('scan-party-name').value.trim() || 'Scanned Supplier';
         const invNo = document.getElementById('scan-invoice-no').value.trim() || ('SCAN-' + Date.now());
 
         let party = state.parties.find(p => p.name.toLowerCase() === partyName.toLowerCase());
@@ -3358,11 +3810,11 @@
 
         let sub = 0;
         let gstTotal = 0;
-        const billItems = scannedItems.map(si => {
+        const billItems = scannedItems.map((si, idx) => {
           let invItem = state.items.find(i => i.name.toLowerCase() === si.name.toLowerCase());
           if (!invItem) {
             invItem = {
-              id: 'itm_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+              id: 'itm_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 999),
               name: si.name,
               sku: 'SCAN-' + Math.floor(100 + Math.random() * 899),
               category: 'General',
@@ -3379,11 +3831,11 @@
           const lineSub = si.qty * si.rate;
           sub += lineSub;
           gstTotal += lineSub * ((si.gst || 18) / 100);
-          return { itemId: invItem.id, name: invItem.name, qty: si.qty, rate: si.rate, gst: si.gst || 18, unit: invItem.unit };
+          return { itemId: invItem.id, name: invItem.name, hsn: invItem.sku || '', qty: si.qty, rate: si.rate, gst: si.gst || 18, unit: invItem.unit };
         });
 
         const grandTotal = sub + gstTotal;
-        state.bills.unshift({
+        const newBill = {
           id: 'bil_' + Date.now(),
           type: billType,
           number: invNo,
@@ -3396,15 +3848,22 @@
           gstTotal,
           grandTotal,
           paid: grandTotal,
-          notes: 'Created via AI Bill Scanner'
-        });
+          notes: 'Auto-added via AI Bill Scanner'
+        };
+        state.bills.unshift(newBill);
 
         saveState();
         scannedItems = [];
         renderScannedItems();
-        showToast('Scanned bill saved & inventory updated!');
+        renderAll();
+        showToast(autoTriggered
+          ? `${billType === 'purchase' ? 'Purchase' : 'Sale'} bill ${newBill.number} automatically added & stock updated!`
+          : 'Scanned bill saved & inventory updated!');
         switchTab('bills');
-      });
+        openPrintInvoice(newBill.id);
+      }
+
+      document.getElementById('scan-save-bill-btn').addEventListener('click', () => saveScannedBill(false));
 
       // White Filter Picker Logic
       let filterPickerCallback = null;
@@ -3570,43 +4029,14 @@
         const ds = getActiveReportDataset();
         const filename = ds.baseName + '.pdf';
         if (typeof html2pdf !== 'undefined') {
-          // Same blank-page pitfalls as the invoice PDF: a fixed/absolute capture node
-          // measures 0px tall and a non-zero pdf margin crops the page. Clone the report
-          // into a static off-screen host at landscape-A4 width and keep margin at 0.
-          const reportHost = document.createElement('div');
-          reportHost.style.cssText = 'position:static;margin-left:-12000px;width:1080px;background:#ffffff;padding:20px;';
-          const reportWrap = el.cloneNode(true);
-          reportWrap.classList.remove('overflow-x-auto');
-          reportWrap.style.cssText = 'position:static;width:1080px;overflow:visible;background:#ffffff;border:0;box-shadow:none;border-radius:0;';
-          // html2canvas paints the second header row on top of row-spanning header
-          // cells and clips their labels, so drop that row's background for the capture.
-          reportWrap.querySelectorAll('thead tr:nth-child(2), thead tr:nth-child(2) th').forEach(node => {
-            node.style.backgroundColor = 'transparent';
-          });
-          reportHost.appendChild(reportWrap);
-
-          const prevScrollY = window.scrollY;
-          window.scrollTo(0, 0);
-          document.body.insertBefore(reportHost, document.body.firstChild);
-
           html2pdf().set({
-            margin: 0,
+            margin: 8,
             filename,
             image: { type: 'jpeg', quality: 0.98 },
-            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 1024 },
             jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-          }).from(reportWrap).save().then(() => {
-            reportHost.remove();
-            window.scrollTo(0, prevScrollY);
-            showToast(`Downloaded ${filename}!`);
-          }).catch(() => {
-            reportHost.remove();
-            window.scrollTo(0, prevScrollY);
-            showToast('PDF generation failed; opening print dialog...', 'warning');
-            try { window.print(); } catch (e) {}
-          });
+          }).from(el).save().then(() => showToast(`Downloaded ${filename}!`));
         } else {
-          showToast('Opening print dialog to save PDF...', 'warning');
           try { window.print(); } catch (e) {}
         }
       });
@@ -3638,10 +4068,25 @@
       });
 
       // Settings & Backup
+      document.querySelectorAll('[data-settings-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.settingsToggle;
+          const body = document.getElementById(targetId);
+          const chev = btn.querySelector('.sec-chevron');
+          if (!body) return;
+          const willOpen = body.classList.contains('hidden');
+          body.classList.toggle('hidden', !willOpen);
+          if (chev) chev.classList.toggle('rotate-180', willOpen);
+          if (targetId === 'sec-layout' && willOpen) {
+            renderSettingsLayoutPreview();
+          }
+        });
+      });
+
       document.getElementById('settings-form').addEventListener('submit', e => {
         e.preventDefault();
         state.settings = {
-          bizName: document.getElementById('set-biz-name').value.trim() || 'Nobel Tools',
+          bizName: document.getElementById('set-biz-name').value.trim() || 'Nobal Tools',
           bizSub: document.getElementById('set-biz-sub').value.trim(),
           phone: document.getElementById('set-biz-phone').value.trim(),
           email: document.getElementById('set-biz-email').value.trim(),
@@ -3667,8 +4112,128 @@
         showToast('All business & invoice settings saved!');
       });
 
+      // Stocks & Item: Excel Template, Export & Bulk Import
+      document.getElementById('download-stock-template-btn').addEventListener('click', () => {
+        const headers = ['Item Name', 'SKU / HSN', 'Category', 'Sale Price', 'Purchase Price', 'Stock', 'Unit', 'GST (%)', 'Low Stock Alert'];
+        const sample = [
+          ['Bosch Drill Bit Set 13pcs', '82075000', 'Accessories', 450, 340, 20, 'Set', 18, 5],
+          ['Taparia Ring Spanner Set', '82041110', 'Hand Tools', 780, 610, 15, 'Set', 18, 4]
+        ];
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.aoa_to_sheet([headers, ...sample]);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Stock Import');
+          XLSX.writeFile(wb, 'Nobal-Tools-Stock-Import-Template.xlsx');
+          showToast('Sample Excel template downloaded!');
+        } else {
+          const csv = [headers.join(','), ...sample.map(r => r.join(','))].join('\n');
+          downloadFile('Nobal-Tools-Stock-Import-Template.csv', csv, 'text/csv');
+          showToast('Sample CSV template downloaded!');
+        }
+      });
+
+      document.getElementById('export-stock-excel-btn').addEventListener('click', () => {
+        const headers = ['Item Name', 'SKU / HSN', 'Category', 'Sale Price', 'Purchase Price', 'Stock', 'Unit', 'GST (%)', 'Low Stock Alert'];
+        const rows = state.items.map(i => [
+          i.name, i.sku || '', i.category || 'General', i.salePrice, i.purchasePrice || 0, i.stock, i.unit || 'Pcs', i.gst ?? 18, i.lowStock ?? 5
+        ]);
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Items Stock');
+          XLSX.writeFile(wb, 'Nobal-Tools-Current-Stock.xlsx');
+          showToast('Current stock exported to Excel!');
+        } else {
+          showToast('Excel library not loaded.', 'error');
+        }
+      });
+
+      document.getElementById('import-stock-excel-input').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const statusEl = document.getElementById('stock-import-status');
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel parser library not loaded.', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const data = new Uint8Array(ev.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const firstSheet = wb.Sheets[wb.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+            if (!jsonRows.length) {
+              showToast('Excel sheet is empty!', 'warning');
+              return;
+            }
+
+            const pick = (row, keys) => {
+              const rowKeys = Object.keys(row);
+              for (const k of keys) {
+                const found = rowKeys.find(rk => rk.toLowerCase().replace(/[^a-z0-9]/g, '') === k);
+                if (found !== undefined && row[found] !== '') return row[found];
+              }
+              return '';
+            };
+
+            let added = 0;
+            let updated = 0;
+
+            jsonRows.forEach((row, idx) => {
+              const name = String(pick(row, ['itemname', 'name', 'item', 'productname', 'product'])).trim();
+              if (!name) return;
+              const sku = String(pick(row, ['skuhsn', 'sku', 'hsn', 'hsncode', 'code', 'itemcode'])).trim();
+              const category = String(pick(row, ['category', 'group', 'type'])).trim() || 'General';
+              const salePrice = parseFloat(pick(row, ['saleprice', 'sellingprice', 'rate', 'price', 'mrp'])) || 0;
+              const purchasePrice = parseFloat(pick(row, ['purchaseprice', 'costprice', 'cost', 'buyprice'])) || 0;
+              const stockVal = parseFloat(pick(row, ['stock', 'qty', 'quantity', 'currentstock', 'openingstock'])) || 0;
+              const unit = String(pick(row, ['unit', 'uom'])).trim() || 'Pcs';
+              const gst = parseFloat(pick(row, ['gst', 'gstpercent', 'tax', 'taxpercent'])) || (state.settings.defaultGst ?? 18);
+              const lowStock = parseInt(pick(row, ['lowstockalert', 'lowstock', 'minstock']), 10) || 5;
+
+              const existing = state.items.find(i =>
+                (sku && i.sku && i.sku.toLowerCase() === sku.toLowerCase()) ||
+                i.name.toLowerCase() === name.toLowerCase()
+              );
+
+              if (existing) {
+                existing.stock = (Number(existing.stock) || 0) + stockVal;
+                if (salePrice > 0) existing.salePrice = salePrice;
+                if (purchasePrice > 0) existing.purchasePrice = purchasePrice;
+                if (sku) existing.sku = sku;
+                updated++;
+              } else {
+                state.items.unshift({
+                  id: 'itm_' + Date.now() + '_' + idx,
+                  name, sku, category, salePrice, purchasePrice,
+                  stock: stockVal, unit, gst, lowStock
+                });
+                added++;
+              }
+            });
+
+            if (added === 0 && updated === 0) {
+              showToast('No valid item rows found. Check column names (Item Name, Stock, Sale Price).', 'warning');
+              return;
+            }
+
+            saveState();
+            renderAll();
+            statusEl.textContent = `Imported from "${file.name}": ${added} new item(s) added, ${updated} existing item(s) updated.`;
+            statusEl.classList.remove('hidden');
+            showToast(`Stock imported: ${added} added, ${updated} updated!`);
+          } catch (err) {
+            showToast('Could not read Excel file. Please check format.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      });
+
       document.getElementById('export-json-btn').addEventListener('click', () => {
-        downloadFile('nobel-tools-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        downloadFile('nobal-tools-backup.json', JSON.stringify(state, null, 2), 'application/json');
         showToast('Backup JSON downloaded!');
       });
 
@@ -3695,7 +4260,7 @@
       });
 
       document.getElementById('load-demo-data-btn').addEventListener('click', () => {
-        openConfirmModal('Restore Demo Data', 'This will replace your current data with Nobel Tools sample items, parties, and bills.', () => {
+        openConfirmModal('Restore Demo Data', 'This will replace your current data with Nobal Tools sample items, parties, and bills.', () => {
           state = getDefaultData();
           saveState();
           renderAll();
@@ -3734,6 +4299,139 @@
         pendingConfirmAction = null;
         closeModal('confirm-modal');
         if (typeof fn === 'function') fn();
+      });
+
+      // GOOGLE DRIVE AUTO-SYNC (Drive API v3 - drive.file scope)
+      const GDRIVE_FILE_NAME = 'nobal-tools-vyaparbook-sync.json';
+
+      function setGDriveStatus(text, isConnected) {
+        const badge = document.getElementById('gdrive-status-badge');
+        if (!badge) return;
+        badge.textContent = text;
+        badge.className = isConnected
+          ? 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 shrink-0'
+          : 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 shrink-0';
+      }
+
+      async function findDriveSyncFileId() {
+        const q = encodeURIComponent(`name='${GDRIVE_FILE_NAME}' and trashed=false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error('Drive search failed');
+        const data = await res.json();
+        return data.files && data.files.length ? data.files[0].id : null;
+      }
+
+      async function syncToGoogleDrive(silent) {
+        if (!gdriveAccessToken) {
+          if (!silent) showToast('Please connect Google Drive first.', 'warning');
+          return;
+        }
+        try {
+          setGDriveStatus('Syncing...', true);
+          const fileId = await findDriveSyncFileId();
+          const metadata = { name: GDRIVE_FILE_NAME, mimeType: 'application/json' };
+          const content = JSON.stringify(state);
+          const boundary = 'nobal_sync_boundary_' + Date.now();
+          const body =
+            `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+            `${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\nContent-Type: application/json\r\n\r\n` +
+            `${content}\r\n--${boundary}--`;
+
+          const url = fileId
+            ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
+            : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+          const method = fileId ? 'PATCH' : 'POST';
+
+          const res = await fetch(url, {
+            method,
+            headers: {
+              Authorization: `Bearer ${gdriveAccessToken}`,
+              'Content-Type': `multipart/related; boundary=${boundary}`
+            },
+            body
+          });
+          if (!res.ok) throw new Error('Upload failed');
+          const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setGDriveStatus(`Synced ${timeStr}`, true);
+          if (!silent) showToast('All data synced to your Google Drive!');
+        } catch (err) {
+          setGDriveStatus('Sync Error', false);
+          if (!silent) showToast('Google Drive sync failed. Check Client ID & connection.', 'error');
+        }
+      }
+
+      async function pullFromGoogleDrive() {
+        if (!gdriveAccessToken) {
+          showToast('Please connect Google Drive first.', 'warning');
+          return;
+        }
+        try {
+          const fileId = await findDriveSyncFileId();
+          if (!fileId) {
+            showToast('No backup found in Google Drive yet. Syncing current data...', 'warning');
+            await syncToGoogleDrive(false);
+            return;
+          }
+          const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+            headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+          });
+          if (!res.ok) throw new Error('Download failed');
+          const parsed = await res.json();
+          if (parsed && parsed.settings && Array.isArray(parsed.items)) {
+            state = parsed;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderAll();
+            setGDriveStatus('Restored', true);
+            showToast('Data restored from your Google Drive!');
+          }
+        } catch (err) {
+          showToast('Could not restore from Google Drive.', 'error');
+        }
+      }
+
+      document.getElementById('gdrive-connect-btn').addEventListener('click', () => {
+        const clientId = document.getElementById('gdrive-client-id').value.trim();
+        state.settings.gdriveClientId = clientId;
+        state.settings.gdriveAutoSync = document.getElementById('gdrive-auto-sync').checked;
+        saveState();
+
+        if (!clientId) {
+          showToast('Please enter your Google OAuth Client ID first.', 'warning');
+          return;
+        }
+        try {
+          if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+            showToast('Google Sign-In works on your live GitHub Pages site (not in offline preview).', 'warning');
+            return;
+          }
+          const tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'https://www.googleapis.com/auth/drive.file',
+            callback: resp => {
+              if (resp && resp.access_token) {
+                gdriveAccessToken = resp.access_token;
+                setGDriveStatus('Connected', true);
+                showToast('Google Drive connected! Auto-sync enabled.');
+                syncToGoogleDrive(false);
+              } else {
+                showToast('Google Sign-In cancelled or failed.', 'error');
+              }
+            }
+          });
+          tokenClient.requestAccessToken({ prompt: 'consent' });
+        } catch (e) {
+          showToast('Google Sign-In could not open here. Use your live GitHub Pages URL.', 'warning');
+        }
+      });
+
+      document.getElementById('gdrive-sync-now-btn').addEventListener('click', () => syncToGoogleDrive(false));
+      document.getElementById('gdrive-pull-btn').addEventListener('click', pullFromGoogleDrive);
+      document.getElementById('gdrive-auto-sync').addEventListener('change', e => {
+        state.settings.gdriveAutoSync = e.target.checked;
+        saveState();
       });
 
       // Initial render
