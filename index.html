@@ -244,119 +244,180 @@
         <div id="bills-list" class="space-y-3"></div>
       </section>
 
-      <!-- TAB 3: AI BILL SCANNER -->
-      <section id="tab-scanner" class="tab-section hidden space-y-5">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-            <div>
-              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <span>AI Bill &amp; Receipt Scanner</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-brand-600">Smart OCR</span>
-              </h3>
-              <p class="text-xs text-slate-500 mt-0.5">Upload a supplier/customer bill photo or paste bill text to auto-extract items, GST, and update inventory.</p>
+      <!-- TAB 3: AI BILL SCANNER (Scan & Record Bills Layout) -->
+      <section id="tab-scanner" class="tab-section hidden space-y-5 pb-20">
+        <!-- Top Header & Stats Strip -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <button type="button" data-goto="dashboard" class="p-1.5 rounded-xl hover:bg-slate-100 text-brand-600" title="Back to Dashboard">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Scan &amp; Record Bills</h3>
             </div>
-            <button type="button" id="scanner-load-sample-btn" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-brand-600 text-xs font-semibold transition shrink-0">
-              Load Sample Hardware Bill
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="scanner-load-sample-btn" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-brand-600 text-xs font-semibold transition">
+                Sample Bill
+              </button>
+              <button type="button" id="scan-toggle-key-btn" class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                AI Key
+              </button>
+            </div>
           </div>
 
-          <div class="mb-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 p-3.5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="px-4 sm:px-5 py-3 bg-amber-50/60 border-b border-amber-100/80 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 text-slate-700">
+              <span class="text-orange-600 font-bold">&#128196;</span>
+              <span><strong id="scan-stat-count" class="text-slate-900 font-extrabold">0</strong> bills scanned</span>
+            </div>
+            <div class="h-4 w-px bg-amber-200"></div>
+            <div class="flex items-center gap-2 text-slate-700">
+              <span class="text-orange-600 font-bold">&#9201;</span>
+              <span><strong id="scan-stat-hours" class="text-slate-900 font-extrabold">~0.0</strong> hours saved</span>
+            </div>
+            <span class="text-amber-500 hidden sm:inline">&#10024;</span>
+          </div>
+
+          <!-- Collapsible Gemini Key Box -->
+          <div id="scan-key-drawer" class="hidden px-4 sm:px-5 py-3 bg-indigo-50/40 border-b border-indigo-100 flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
             <div class="flex-1">
               <div class="flex items-center justify-between mb-1">
-                <label for="scan-gemini-key" class="text-xs font-bold text-slate-800">Gemini Vision AI Key (Free Tier — Accurate Bill Scan)</label>
+                <label for="scan-gemini-key" class="text-xs font-bold text-slate-800">Gemini Vision AI Key (Free Tier)</label>
                 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-[11px] font-bold text-brand-600 hover:underline">Get Free Key &rarr;</a>
               </div>
-              <input id="scan-gemini-key" type="password" placeholder="Paste free Gemini API key (AIza...) for 95%+ accurate bill scanning" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
+              <input id="scan-gemini-key" type="password" placeholder="Paste Gemini API key (AQ... or AIza...)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono" />
             </div>
             <button type="button" id="scan-save-key-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0 transition">
               Save Key
             </button>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Left: Upload / Paste -->
-            <div class="space-y-4">
-              <label for="scanner-file-input" class="block border-2 border-dashed border-slate-300 hover:border-brand-600 rounded-2xl p-6 text-center cursor-pointer transition bg-slate-50/70">
-                <input id="scanner-file-input" type="file" accept="image/*,.txt,.csv" class="hidden" />
-                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
-                  <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <!-- Invoices From Gallery Card -->
+          <div class="p-4 sm:p-5 space-y-5">
+            <div class="space-y-2.5">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-600">Invoices From Gallery</h4>
+              <div class="rounded-2xl border-2 border-dashed border-amber-200 bg-amber-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-lg shrink-0">&#10024;</div>
+                  <div>
+                    <p class="text-sm font-bold text-slate-900">Let Nobal AI Find Invoices</p>
+                    <p class="text-xs text-slate-500">Pick bill photos from gallery to auto-detect items</p>
+                  </div>
                 </div>
-                <p class="text-sm font-semibold text-slate-800">Click to upload bill image or text file</p>
-                <p class="text-xs text-slate-500 mt-1">Supports PNG, JPG, WebP, or TXT receipts</p>
-              </label>
-
-              <div id="scanner-preview-box" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900">
-                <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-64 object-contain mx-auto" />
-                <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
-              </div>
-
-              <div>
-                <label for="scanner-raw-text" class="block text-xs font-semibold text-slate-700 mb-1.5">Or Paste / Edit Bill Text for Extraction</label>
-                <textarea id="scanner-raw-text" rows="5" placeholder="Example:&#10;Vendor: Bharat Industrial Supplies&#10;Invoice: BIS-2026-412&#10;Bosch Angle Grinder GWS 600 - 4 pcs @ 2450&#10;Taparia Screwdriver Set 840 - 10 pcs @ 320&#10;M10 Anchor Bolts Box - 5 box @ 480" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
-              </div>
-
-              <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
-                <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
-                  <input id="scan-auto-add" type="checkbox" class="rounded border-emerald-400 text-emerald-600" />
-                  <span>Auto-Add Scanned Bill &amp; Update Stock</span>
+                <label for="scanner-file-input" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer text-center shadow-sm transition shrink-0">
+                  Allow Access
+                  <input id="scanner-file-input" type="file" accept="image/*,.pdf,.txt,.csv" class="hidden" />
                 </label>
-                <span class="text-[10px] font-semibold text-emerald-700">1-Click</span>
+                <input id="scanner-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
+                <input id="scanner-pdf-input" type="file" accept=".pdf,image/*,.txt" class="hidden" />
               </div>
-
-              <button type="button" id="scanner-run-btn" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                <span>Scan &amp; Auto-Add Purchase Bill</span>
-              </button>
             </div>
 
-            <!-- Right: Extracted Results -->
-            <div class="bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-4">
-              <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-sm font-bold text-slate-900">Extracted Bill Preview</h4>
+            <!-- Active Scan Review Workbench (shown whenever scanning or editing a scan) -->
+            <div id="scanner-workbench" class="hidden rounded-2xl border border-indigo-200 bg-slate-50 p-4 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-sm font-bold text-slate-900">Extracted Bill Review</h4>
+                <div class="flex items-center gap-2">
                   <span id="scanner-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Waiting for scan</span>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Bill Type</label>
-                    <select id="scan-bill-type" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
-                      <option value="purchase">Purchase (Add Stock)</option>
-                      <option value="sale">Sale (Deduct Stock)</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Party / Vendor</label>
-                    <input id="scan-party-name" type="text" placeholder="Party name" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-semibold text-slate-500 mb-1">Invoice #</label>
-                    <input id="scan-invoice-no" type="text" placeholder="INV-001" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
-                  </div>
-                </div>
-
-                <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                  <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-600">
-                    <span>Extracted Line Items</span>
-                    <button type="button" id="scan-add-row-btn" class="text-brand-600 hover:underline">+ Add Row</button>
-                  </div>
-                  <div id="scan-items-list" class="divide-y divide-slate-100 max-h-56 overflow-y-auto p-2 text-xs text-slate-500">
-                    Run a scan or click "Load Sample Hardware Bill" to preview extracted items.
-                  </div>
+                  <button type="button" id="scanner-close-wb-btn" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-lg hover:bg-slate-200">&times;</button>
                 </div>
               </div>
 
-              <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
-                <div>
-                  <p class="text-[11px] text-slate-500">Estimated Total (incl. GST)</p>
-                  <p id="scan-grand-total" class="text-lg font-extrabold text-slate-900">₹0.00</p>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="space-y-3">
+                  <div id="scanner-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                    <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-56 object-contain mx-auto" />
+                    <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
+                  </div>
+                  <div>
+                    <label for="scanner-raw-text" class="block text-[11px] font-semibold text-slate-600 mb-1">Extracted / Editable Bill Text</label>
+                    <textarea id="scanner-raw-text" rows="4" placeholder="Paste or edit bill text..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 cursor-pointer">
+                      <input id="scan-auto-add" type="checkbox" class="rounded border-emerald-400 text-emerald-600" />
+                      <span>Auto-Add on Scan</span>
+                    </label>
+                    <button type="button" id="scanner-run-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+                      Re-Extract Text
+                    </button>
+                  </div>
                 </div>
-                <button type="button" id="scan-save-bill-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50" disabled>
-                  Add Purchase Bill &amp; Update Stock
+
+                <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between space-y-3">
+                  <div class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bill Type</label>
+                        <select id="scan-bill-type" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
+                          <option value="purchase">Purchase</option>
+                          <option value="sale">Sale</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Party / Supplier</label>
+                        <input id="scan-party-name" type="text" placeholder="Party name" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice #</label>
+                        <input id="scan-invoice-no" type="text" placeholder="INV-001" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                      </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                      <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-600">
+                        <span>Line Items</span>
+                        <button type="button" id="scan-add-row-btn" class="text-brand-600 hover:underline">+ Add Row</button>
+                      </div>
+                      <div id="scan-items-list" class="divide-y divide-slate-100 max-h-44 overflow-y-auto p-2 text-xs text-slate-500">
+                        Upload a bill photo or click "Sample Bill" to review extracted items.
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div>
+                      <p class="text-[10px] text-slate-500">Estimated Total</p>
+                      <p id="scan-grand-total" class="text-base font-extrabold text-slate-900">₹0.00</p>
+                    </div>
+                    <button type="button" id="scan-save-bill-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50" disabled>
+                      Add Purchase Bill &amp; Update Stock
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Scans Section -->
+            <div class="space-y-3">
+              <h4 class="text-xs sm:text-sm font-bold text-slate-600">Recent Scans</h4>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="hidden" id="scan-filter-type" value="all" />
+                <button type="button" id="scan-filter-type-btn" class="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                  <span>Invoice Type</span><span class="text-slate-500">&#9662;</span>
+                </button>
+                <button type="button" data-scan-status="incomplete" class="scan-status-pill px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  Incompleted
+                </button>
+                <button type="button" data-scan-status="completed" class="scan-status-pill px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                  Completed
                 </button>
               </div>
+
+              <div id="recent-scans-list" class="space-y-3"></div>
             </div>
           </div>
+        </div>
+
+        <!-- Floating Bottom Action Pills (Upload PDF | Open Camera) -->
+        <div class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-3 no-print">
+          <button type="button" id="fab-upload-pdf-btn" class="px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/25 transition whitespace-nowrap">
+            Upload PDF
+          </button>
+          <button type="button" id="fab-open-camera-btn" class="px-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 inline-flex items-center gap-2 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>Open Camera</span>
+          </button>
         </div>
       </section>
 
@@ -1409,8 +1470,11 @@
         if (activeTab === 'parties') renderParties();
         if (activeTab === 'items') renderItems();
         if (activeTab === 'reports') renderReports();
-        if (activeTab === 'scanner' && document.getElementById('scan-gemini-key')) {
-          document.getElementById('scan-gemini-key').value = state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ';
+        if (activeTab === 'scanner') {
+          if (document.getElementById('scan-gemini-key')) {
+            document.getElementById('scan-gemini-key').value = state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ';
+          }
+          renderRecentScans();
         }
         if (activeTab === 'settings') renderSettings();
       }
@@ -2760,6 +2824,94 @@
         saveBtn.disabled = false;
       }
 
+      let activeScanStatusFilter = 'all';
+      let activeIncompleteScanId = null;
+
+      function ensureScanHistory() {
+        if (!Array.isArray(state.scanHistory)) {
+          state.scanHistory = state.bills.map(b => ({
+            id: 'scn_' + b.id,
+            billId: b.id,
+            type: b.type || 'purchase',
+            partyName: b.partyName,
+            invoiceNo: b.number,
+            date: b.date,
+            items: b.items || [],
+            grandTotal: b.grandTotal || 0,
+            status: 'completed'
+          }));
+        }
+      }
+
+      function renderRecentScans() {
+        ensureScanHistory();
+        const totalScanned = state.scanHistory.length;
+        const hoursSaved = (totalScanned * 0.08).toFixed(1);
+        const cntEl = document.getElementById('scan-stat-count');
+        const hrsEl = document.getElementById('scan-stat-hours');
+        if (cntEl) cntEl.textContent = String(totalScanned);
+        if (hrsEl) hrsEl.textContent = `~${hoursSaved}`;
+
+        document.querySelectorAll('.scan-status-pill').forEach(btn => {
+          const active = btn.dataset.scanStatus === activeScanStatusFilter;
+          btn.classList.toggle('bg-brand-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-slate-100', !active);
+          btn.classList.toggle('text-slate-700', !active);
+        });
+
+        const typeFilter = document.getElementById('scan-filter-type')?.value || 'all';
+        const filtered = state.scanHistory.filter(sc => {
+          const matchType = typeFilter === 'all' || sc.type === typeFilter;
+          const matchStatus = activeScanStatusFilter === 'all' || sc.status === activeScanStatusFilter;
+          return matchType && matchStatus;
+        });
+
+        const listEl = document.getElementById('recent-scans-list');
+        if (!listEl) return;
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500">No scans found. Tap <strong>Allow Access</strong>, <strong>Upload PDF</strong>, or <strong>Open Camera</strong> below.</div>';
+          return;
+        }
+
+        // Group by date
+        const grouped = {};
+        filtered.forEach(sc => {
+          const d = sc.date || 'Recent';
+          if (!grouped[d]) grouped[d] = [];
+          grouped[d].push(sc);
+        });
+
+        listEl.innerHTML = Object.keys(grouped).map(dateKey => {
+          const cards = grouped[dateKey].map(sc => {
+            const isComp = sc.status === 'completed';
+            const badge = isComp
+              ? '<span class="px-3 py-1 rounded-full border border-emerald-400 bg-emerald-50 text-emerald-700 text-[11px] font-bold">Completed</span>'
+              : '<span class="px-3 py-1 rounded-full border border-rose-300 bg-rose-50 text-rose-600 text-[11px] font-bold">Incomplete</span>';
+            const invLabel = sc.type === 'sale' ? 'Sale Invoice' : 'Purchase Invoice';
+            return `
+              <div data-scan-card="${sc.id}" class="bg-white rounded-2xl border border-slate-200 hover:border-brand-600 p-4 shadow-sm cursor-pointer transition space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h5 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sc.partyName || 'Unknown Party')}</h5>
+                  ${badge}
+                </div>
+                <p class="text-xs font-medium text-slate-600">${invLabel} #${escapeHtml(sc.invoiceNo || '—')}</p>
+                <div class="flex items-center justify-between pt-1 text-xs">
+                  <span class="text-slate-500">${escapeHtml(sc.date || '')} &middot; <strong>${(sc.items || []).length} item${(sc.items || []).length === 1 ? '' : 's'}</strong></span>
+                  ${isComp ? `<span class="text-sm font-extrabold text-slate-900">${formatCurrency(sc.grandTotal)}</span>` : '<span class="text-xs font-bold text-brand-600">Tap to review &rarr;</span>'}
+                </div>
+              </div>
+            `;
+          }).join('');
+          return `
+            <div class="space-y-2.5">
+              <p class="text-center text-[11px] font-semibold text-slate-400">${escapeHtml(dateKey)}</p>
+              ${cards}
+            </div>
+          `;
+        }).join('');
+      }
+
       // REPORTS
       function getFilteredReportBills(type) {
         const from = document.getElementById('report-date-from').value;
@@ -3928,6 +4080,67 @@
       });
 
       // AI Scanner Events
+      document.getElementById('scan-toggle-key-btn').addEventListener('click', () => {
+        document.getElementById('scan-key-drawer').classList.toggle('hidden');
+      });
+      document.getElementById('scanner-close-wb-btn').addEventListener('click', () => {
+        document.getElementById('scanner-workbench').classList.add('hidden');
+      });
+      document.getElementById('fab-upload-pdf-btn').addEventListener('click', () => {
+        document.getElementById('scanner-pdf-input').click();
+      });
+      document.getElementById('fab-open-camera-btn').addEventListener('click', () => {
+        document.getElementById('scanner-camera-input').click();
+      });
+      ['scanner-camera-input', 'scanner-pdf-input'].forEach(inpId => {
+        document.getElementById(inpId).addEventListener('change', e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const dt = new DataTransfer();
+          dt.items.add(f);
+          const mainInput = document.getElementById('scanner-file-input');
+          mainInput.files = dt.files;
+          mainInput.dispatchEvent(new Event('change'));
+          e.target.value = '';
+        });
+      });
+      document.getElementById('scan-filter-type-btn').addEventListener('click', () => {
+        openFilterPicker('Select Invoice Type', [
+          { value: 'all', label: 'All Types' },
+          { value: 'purchase', label: 'Purchase Invoices' },
+          { value: 'sale', label: 'Sale Invoices' }
+        ], document.getElementById('scan-filter-type').value, (val, label) => {
+          document.getElementById('scan-filter-type').value = val;
+          setFilterBtnLabel('scan-filter-type-btn', val === 'all' ? 'Invoice Type' : label);
+          renderRecentScans();
+        });
+      });
+      document.querySelectorAll('.scan-status-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const st = btn.dataset.scanStatus;
+          activeScanStatusFilter = activeScanStatusFilter === st ? 'all' : st;
+          renderRecentScans();
+        });
+      });
+      document.getElementById('recent-scans-list').addEventListener('click', e => {
+        const card = e.target.closest('[data-scan-card]');
+        if (!card) return;
+        ensureScanHistory();
+        const sc = state.scanHistory.find(x => x.id === card.dataset.scanCard);
+        if (!sc) return;
+        if (sc.status === 'completed' && sc.billId) {
+          openPrintInvoice(sc.billId);
+        } else {
+          activeIncompleteScanId = sc.id;
+          document.getElementById('scan-bill-type').value = sc.type || 'purchase';
+          document.getElementById('scan-party-name').value = sc.partyName || '';
+          document.getElementById('scan-invoice-no').value = sc.invoiceNo || '';
+          scannedItems = (sc.items || []).map(x => ({ ...x }));
+          renderScannedItems();
+          document.getElementById('scanner-workbench').classList.remove('hidden');
+        }
+      });
+
       document.getElementById('scan-save-key-btn').addEventListener('click', () => {
         state.settings.geminiApiKey = document.getElementById('scan-gemini-key').value.trim();
         saveState();
@@ -3935,6 +4148,7 @@
       });
 
       document.getElementById('scanner-load-sample-btn').addEventListener('click', () => {
+        document.getElementById('scanner-workbench').classList.remove('hidden');
         document.getElementById('scanner-raw-text').value =
           'Vendor: Bharat Industrial Supplies\n' +
           'Invoice: BIS-2026-884\n' +
@@ -3944,72 +4158,133 @@
         document.getElementById('scanner-run-btn').click();
       });
 
+      async function runGeminiBillScan(dataUrl, mimeType, fileName) {
+        const badge = document.getElementById('scanner-status-badge');
+        const animLine = document.getElementById('scanner-anim-line');
+        const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ').trim();
+
+        if (!geminiKey) {
+          document.getElementById('scan-key-drawer').classList.remove('hidden');
+          throw new Error('INVALID_KEY');
+        }
+
+        badge.textContent = mimeType === 'application/pdf' ? 'Scanning PDF with Gemini AI...' : 'Scanning Image with Gemini AI...';
+        const base64Data = dataUrl.split(',')[1];
+        const prompt =
+          'You are an expert Indian GST invoice parser for Nobal Tools. ' +
+          'Extract this bill/invoice into STRICT JSON ONLY (no markdown fences, no commentary) with this exact schema: ' +
+          '{"billType":"purchase"|"sale","partyName":string,"invoiceNo":string,"invoiceDate":"YYYY-MM-DD","items":[{"name":string,"hsn":string,"qty":number,"unit":string,"rate":number,"gst":number}]}. ' +
+          'Rules: (1) If the buyer/bill-to is Nobal Tools / Nobel Tools, set billType="purchase" and partyName to the SELLER/SUPPLIER name at the top. ' +
+          '(2) Extract EVERY line item accurately. (3) "rate" must be the per-unit taxable rate (excluding GST); "gst" must be total GST % (e.g. 18 if CGST 9% + SGST 9%).';
+
+        const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inlineData: { mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+          })
+        });
+
+        if (!gRes.ok) {
+          let errMsg = `HTTP ${gRes.status}`;
+          try { const ej = await gRes.json(); if (ej?.error?.message) errMsg = ej.error.message; } catch (e) {}
+          throw new Error(errMsg);
+        }
+
+        const gJson = await gRes.json();
+        const rawOut = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = rawOut.replace(/```json|```/gi, '').trim();
+        const parsed = JSON.parse(cleaned);
+
+        animLine.classList.add('hidden');
+        const bType = parsed.billType === 'sale' ? 'sale' : 'purchase';
+        document.getElementById('scan-bill-type').value = bType;
+        document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
+        document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
+        scannedItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
+          name: String(it.name || 'Item').trim(),
+          hsn: String(it.hsn || '').trim(),
+          qty: parseFloat(it.qty) || 1,
+          unit: String(it.unit || 'Pcs').trim(),
+          rate: parseFloat(it.rate) || 0,
+          gst: parseFloat(it.gst) || (state.settings.defaultGst ?? 18)
+        }));
+        document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
+        renderScannedItems();
+        badge.textContent = `Gemini AI: ${scannedItems.length} item(s)`;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+
+        // Save as Incomplete in Recent Scans until user clicks "Add Purchase Bill & Update Stock"
+        ensureScanHistory();
+        const incId = 'scn_inc_' + Date.now();
+        activeIncompleteScanId = incId;
+        const estTotal = scannedItems.reduce((s, it) => s + it.qty * it.rate * (1 + (it.gst || 18) / 100), 0);
+        state.scanHistory.unshift({
+          id: incId,
+          billId: null,
+          type: bType,
+          partyName: document.getElementById('scan-party-name').value,
+          invoiceNo: document.getElementById('scan-invoice-no').value,
+          date: parsed.invoiceDate || new Date().toISOString().slice(0, 10),
+          items: scannedItems.map(x => ({ ...x })),
+          grandTotal: estTotal,
+          status: 'incomplete'
+        });
+        saveState();
+        renderRecentScans();
+
+        const autoAdd = document.getElementById('scan-auto-add') && document.getElementById('scan-auto-add').checked;
+        if (scannedItems.length && autoAdd) {
+          saveScannedBill(true);
+        } else {
+          showToast(`Gemini AI extracted ${scannedItems.length} item(s)! Review & click "Add Purchase Bill".`);
+        }
+      }
+
       document.getElementById('scanner-file-input').addEventListener('change', async e => {
         const file = e.target.files[0];
         if (!file) return;
-        if (file.type.startsWith('image/')) {
+        const isImg = file.type.startsWith('image/');
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+        if (isImg || isPdf) {
           const reader = new FileReader();
           reader.onload = async ev => {
-            document.getElementById('scanner-preview-img').src = ev.target.result;
-            document.getElementById('scanner-preview-box').classList.remove('hidden');
+            document.getElementById('scanner-workbench').classList.remove('hidden');
+            if (isImg) {
+              document.getElementById('scanner-preview-img').src = ev.target.result;
+              document.getElementById('scanner-preview-box').classList.remove('hidden');
+            } else {
+              document.getElementById('scanner-preview-box').classList.add('hidden');
+            }
+
             const badge = document.getElementById('scanner-status-badge');
             const animLine = document.getElementById('scanner-anim-line');
-            badge.textContent = 'Reading image (OCR)...';
+            badge.textContent = isPdf ? 'Reading PDF...' : 'Scanning bill...';
             badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
             animLine.classList.remove('hidden');
 
             try {
-              const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || 'AQ.Ab8RN6LPJicIeI5gr_5ud5pA4Pf3QIQ6lb4_hfRSxi0CWGxUrQ').trim();
-              if (geminiKey) {
-                badge.textContent = 'Scanning with Gemini AI...';
-                const base64Data = ev.target.result.split(',')[1];
-                const mimeType = file.type || 'image/jpeg';
-                const gRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    contents: [{
-                      parts: [
-                        { text: 'Extract this Indian GST purchase/sale bill into strict JSON ONLY (no markdown fences) with keys: {"partyName": string, "invoiceNo": string, "items": [{"name": string, "hsn": string, "qty": number, "unit": string, "rate": number, "gst": number}]}. Use taxable unit rate (excluding GST) for rate and GST percentage like 18 for gst.' },
-                        { inlineData: { mimeType, data: base64Data } }
-                      ]
-                    }]
-                  })
-                });
-                if (!gRes.ok) {
-                  let errMsg = `HTTP ${gRes.status}`;
-                  try { const ej = await gRes.json(); if (ej?.error?.message) errMsg = ej.error.message; } catch (e) {}
-                  throw new Error(errMsg);
-                }
-                const gJson = await gRes.json();
-                const rawOut = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                const cleaned = rawOut.replace(/```json|```/gi, '').trim();
-                const parsed = JSON.parse(cleaned);
-                animLine.classList.add('hidden');
-                document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
-                document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
-                scannedItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
-                  name: String(it.name || 'Item').trim(),
-                  hsn: String(it.hsn || '').trim(),
-                  qty: parseFloat(it.qty) || 1,
-                  unit: String(it.unit || 'Pcs').trim(),
-                  rate: parseFloat(it.rate) || 0,
-                  gst: parseFloat(it.gst) || (state.settings.defaultGst ?? 18)
-                }));
-                document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
-                renderScannedItems();
-                badge.textContent = `Gemini AI: ${scannedItems.length} items`;
-                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-                const autoAdd = document.getElementById('scan-auto-add') && document.getElementById('scan-auto-add').checked;
-                if (scannedItems.length && autoAdd) {
-                  saveScannedBill(true);
-                } else {
-                  showToast(`Gemini AI extracted ${scannedItems.length} item(s)!`);
-                }
-                return;
+              await runGeminiBillScan(ev.target.result, isPdf ? 'application/pdf' : (file.type || 'image/jpeg'), file.name);
+              return;
+            } catch (err) {
+              if (err && err.message === 'INVALID_KEY') {
+                showToast('Paste your free Gemini Key (AQ... or AIza...) in AI Key box for exact PDF/Photo scanning.', 'warning');
+              } else {
+                showToast(`Gemini AI: ${err.message || 'Scan failed'}. Trying offline OCR...`, 'warning');
               }
+            }
 
-              if (typeof Tesseract !== 'undefined') {
+            // Fallback to Tesseract OCR only for images
+            if (isImg && typeof Tesseract !== 'undefined') {
+              try {
+                badge.textContent = 'Offline OCR reading...';
                 const result = await Tesseract.recognize(ev.target.result, 'eng');
                 const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
                 animLine.classList.add('hidden');
@@ -4019,24 +4294,23 @@
                 } else {
                   badge.textContent = 'No text detected';
                   badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
-                  showToast('Could not read text from image. You can type/edit items on the right.', 'warning');
                 }
-              } else {
+              } catch (ocrErr) {
                 animLine.classList.add('hidden');
-                badge.textContent = 'OCR loading...';
-                showToast('OCR engine is still loading. Paste bill text or add rows on the right.', 'warning');
+                badge.textContent = 'OCR failed';
+                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
               }
-            } catch (err) {
+            } else {
               animLine.classList.add('hidden');
-              badge.textContent = 'OCR failed';
-              badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
-              showToast('Could not read image automatically. Please add or edit rows on the right.', 'warning');
+              badge.textContent = 'Needs Gemini AI Key';
+              badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
             }
           };
           reader.readAsDataURL(file);
         } else {
           const reader = new FileReader();
           reader.onload = ev => {
+            document.getElementById('scanner-workbench').classList.remove('hidden');
             document.getElementById('scanner-raw-text').value = ev.target.result;
             document.getElementById('scanner-run-btn').click();
           };
@@ -4165,6 +4439,32 @@
           notes: 'Auto-added via AI Bill Scanner'
         };
         state.bills.unshift(newBill);
+        ensureScanHistory();
+        if (activeIncompleteScanId) {
+          const existingSc = state.scanHistory.find(x => x.id === activeIncompleteScanId);
+          if (existingSc) {
+            existingSc.status = 'completed';
+            existingSc.billId = newBill.id;
+            existingSc.grandTotal = newBill.grandTotal;
+            existingSc.items = newBill.items;
+            existingSc.partyName = newBill.partyName;
+            existingSc.invoiceNo = newBill.number;
+          }
+          activeIncompleteScanId = null;
+        } else {
+          state.scanHistory.unshift({
+            id: 'scn_' + newBill.id,
+            billId: newBill.id,
+            type: newBill.type,
+            partyName: newBill.partyName,
+            invoiceNo: newBill.number,
+            date: newBill.date,
+            items: newBill.items,
+            grandTotal: newBill.grandTotal,
+            status: 'completed'
+          });
+        }
+        document.getElementById('scanner-workbench').classList.add('hidden');
 
         saveState();
         scannedItems = [];
