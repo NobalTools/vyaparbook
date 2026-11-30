@@ -316,78 +316,175 @@
               </div>
             </div>
 
-            <!-- Active Scan Review Workbench (shown whenever scanning or editing a scan) -->
-            <div id="scanner-workbench" class="hidden rounded-2xl border border-indigo-200 bg-slate-50 p-4 space-y-4">
-              <div class="flex items-center justify-between gap-2">
-                <h4 class="text-sm font-bold text-slate-900">Extracted Bill Review</h4>
+            <!-- Active Scan Review Workbench (My BillBook Create Invoice Layout) -->
+            <div id="scanner-workbench" class="hidden rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-md">
+              <!-- Top White Bar -->
+              <div class="bg-white border-b border-slate-200 px-4 py-3.5 flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <span id="scanner-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Waiting for scan</span>
-                  <button type="button" id="scanner-close-wb-btn" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-lg hover:bg-slate-200">&times;</button>
+                  <button type="button" id="scanner-close-wb-btn" class="p-1.5 rounded-xl hover:bg-slate-100 text-brand-600" title="Back">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                  </button>
+                  <h4 class="text-base font-extrabold text-slate-900">Create Invoice</h4>
                 </div>
+                <span id="scanner-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600">Scanning...</span>
               </div>
 
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="space-y-3">
-                  <div id="scanner-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
-                    <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-56 object-contain mx-auto" />
-                    <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
-                  </div>
-                  <div>
-                    <label for="scanner-raw-text" class="block text-[11px] font-semibold text-slate-600 mb-1">Extracted / Editable Bill Text</label>
-                    <textarea id="scanner-raw-text" rows="4" placeholder="Paste or edit bill text..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
-                  </div>
-                  <div class="flex items-center justify-between gap-2">
-                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 cursor-pointer">
-                      <input id="scan-auto-add" type="checkbox" class="rounded border-emerald-400 text-emerald-600" />
-                      <span>Auto-Add on Scan</span>
-                    </label>
-                    <button type="button" id="scanner-run-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
-                      Re-Extract Text
-                    </button>
-                  </div>
+              <div class="p-3.5 sm:p-4 space-y-3.5">
+                <!-- Bill Photo Preview (Collapsible / Scanning Animation) -->
+                <div id="scanner-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
+                  <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-44 object-contain mx-auto" />
+                  <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
                 </div>
 
-                <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between space-y-3">
-                  <div class="space-y-2.5">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                      <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bill Type</label>
-                        <select id="scan-bill-type" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
-                          <option value="purchase">Purchase</option>
-                          <option value="sale">Sale</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Party / Supplier</label>
-                        <input id="scan-party-name" type="text" placeholder="Party name" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
-                      </div>
-                      <div>
-                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice #</label>
-                        <input id="scan-invoice-no" type="text" placeholder="INV-001" class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
-                      </div>
-                    </div>
-
-                    <div class="border border-slate-200 rounded-xl overflow-hidden">
-                      <div class="px-3 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-600">
-                        <span>Line Items</span>
-                        <button type="button" id="scan-add-row-btn" class="text-brand-600 hover:underline">+ Add Row</button>
-                      </div>
-                      <div id="scan-items-list" class="divide-y divide-slate-100 max-h-44 overflow-y-auto p-2 text-xs text-slate-500">
-                        Upload a bill photo or click "Sample Bill" to review extracted items.
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                <!-- Card 1: Invoice Header + EDIT -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div class="flex items-start justify-between gap-2">
                     <div>
-                      <p class="text-[10px] text-slate-500">Estimated Total</p>
-                      <p id="scan-grand-total" class="text-base font-extrabold text-slate-900">₹0.00</p>
+                      <p class="text-xs sm:text-sm font-bold text-slate-900">
+                        <span id="wb-type-label">Purchase Invoice #</span>
+                        <span class="text-slate-400 font-normal"> - </span>
+                        <span id="wb-inv-no-display" class="text-slate-600 font-semibold">—</span>
+                      </p>
+                      <p class="text-xs text-slate-500 mt-1"><span id="wb-inv-date-display">Today</span></p>
                     </div>
-                    <button type="button" id="scan-save-bill-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50" disabled>
-                      Add Purchase Bill &amp; Update Stock
-                    </button>
+                    <button type="button" id="wb-edit-header-btn" class="px-3.5 py-1 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-[11px] font-bold transition">EDIT</button>
+                  </div>
+                  <div id="wb-header-edit-panel" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bill Type</label>
+                      <select id="scan-bill-type" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
+                        <option value="purchase">Purchase</option>
+                        <option value="sale">Sale</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice #</label>
+                      <input id="scan-invoice-no" type="text" placeholder="INV-001" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice Date</label>
+                      <input id="scan-invoice-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                    </div>
                   </div>
                 </div>
+
+                <!-- Card 2: Party Details + Change Party -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+                  <div>
+                    <p class="text-[11px] text-slate-400 font-semibold">Party Name</p>
+                    <input id="scan-party-name" type="text" placeholder="Party / Supplier Name" class="w-full text-sm font-extrabold text-slate-900 bg-transparent focus:outline-none focus:bg-slate-50 rounded px-1 -ml-1 py-0.5" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+                    <div>
+                      <p class="text-[11px] text-slate-400">GST Number</p>
+                      <p id="wb-party-gst" class="font-semibold text-slate-700 mt-0.5">--</p>
+                    </div>
+                    <div>
+                      <p class="text-[11px] text-slate-400">Contact Number</p>
+                      <p id="wb-party-phone" class="font-semibold text-slate-700 mt-0.5">--</p>
+                    </div>
+                    <div>
+                      <p class="text-[11px] text-slate-400">PAN Number</p>
+                      <p id="wb-party-pan" class="font-semibold text-slate-700 mt-0.5">--</p>
+                    </div>
+                    <div>
+                      <p class="text-[11px] text-slate-400">Place of Supply</p>
+                      <p id="wb-party-pos" class="font-semibold text-slate-800 mt-0.5">Gujarat</p>
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-slate-100">
+                    <button type="button" id="wb-change-party-btn" class="px-4 py-1.5 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-xs font-bold transition">Change Party</button>
+                  </div>
+                </div>
+
+                <!-- Items Section Header -->
+                <div class="flex items-center justify-between pt-1">
+                  <span id="wb-items-count-heading" class="text-xs font-extrabold uppercase tracking-wide text-slate-800">ITEMS (0)</span>
+                  <button type="button" id="scan-add-row-btn" class="text-xs font-bold text-brand-600 hover:underline inline-flex items-center gap-1">+ Add Items</button>
+                </div>
+
+                <!-- Item Cards List -->
+                <div id="scan-items-list" class="space-y-3 text-xs text-slate-500">
+                  Upload a bill photo or click "Sample Bill" to review extracted items.
+                </div>
+
+                <!-- Item Subtotal Strip -->
+                <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex items-center justify-between text-xs sm:text-sm font-extrabold text-slate-900 shadow-sm">
+                  <span>Item Subtotal</span>
+                  <span id="wb-item-subtotal">0.00</span>
+                </div>
+
+                <!-- + Additional Charges -->
+                <div class="flex flex-col items-end gap-2">
+                  <button type="button" id="wb-toggle-charges-btn" class="text-xs font-bold text-brand-600 hover:underline">+ Additional Charges</button>
+                  <div id="wb-charges-box" class="hidden w-full sm:w-64 bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-600">Charges (₹)</span>
+                    <input id="wb-additional-charges" type="number" step="0.01" min="0" value="0" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-right font-bold" />
+                  </div>
+                </div>
+
+                <!-- Tax Breakdown Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5 text-xs">
+                  <div class="flex justify-between font-bold text-slate-800">
+                    <span>Taxable Amount</span>
+                    <span id="wb-taxable-amt">₹ 0</span>
+                  </div>
+                  <div class="flex justify-between items-center font-bold text-slate-800">
+                    <div class="flex items-center gap-2">
+                      <span>Tax Applied</span>
+                      <button type="button" id="wb-toggle-tax-btn" class="text-[11px] font-semibold text-brand-600 hover:underline">Hide Breakdown &#8963;</button>
+                    </div>
+                    <span id="wb-tax-applied">₹ 0.00</span>
+                  </div>
+                  <div id="wb-tax-breakdown-box" class="bg-slate-50 rounded-xl p-3 space-y-1 text-slate-600 text-[11px]">
+                    <div class="flex justify-between"><span>CGST</span><span id="wb-cgst-amt">₹ 0.00</span></div>
+                    <div class="flex justify-between"><span>SGST</span><span id="wb-sgst-amt">₹ 0.00</span></div>
+                  </div>
+                  <div class="flex justify-between font-extrabold text-slate-900 pt-1">
+                    <span>Subtotal</span>
+                    <span id="wb-subtotal-amt">₹ 0.00</span>
+                  </div>
+                </div>
+
+                <!-- + Discount & + Round Off -->
+                <div class="flex flex-col items-end gap-2">
+                  <button type="button" id="wb-toggle-discount-btn" class="text-xs font-bold text-brand-600 hover:underline">+ Discount</button>
+                  <div id="wb-discount-box" class="hidden w-full sm:w-64 bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-600">Discount (₹)</span>
+                    <input id="wb-discount-amt" type="number" step="0.01" min="0" value="0" class="w-28 px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-right font-bold" />
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-600 cursor-pointer">
+                    <input id="wb-round-off" type="checkbox" class="rounded border-slate-300 text-brand-600" />
+                    <span>+ Round Off</span>
+                  </label>
+                </div>
+
+                <!-- Collapsible Raw OCR / Text Editor -->
+                <details class="bg-white rounded-xl border border-slate-200 p-3 text-xs">
+                  <summary class="font-semibold text-slate-600 cursor-pointer">View / Edit Raw Extracted Text</summary>
+                  <div class="mt-2.5 space-y-2">
+                    <textarea id="scanner-raw-text" rows="4" placeholder="Paste or edit bill text..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-800 cursor-pointer">
+                        <input id="scan-auto-add" type="checkbox" class="rounded border-emerald-400 text-emerald-600" />
+                        <span>Auto-Add on Scan</span>
+                      </label>
+                      <button type="button" id="scanner-run-btn" class="px-3.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Re-Extract Text</button>
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- Sticky Bottom Total + Create Invoice CTA -->
+              <div class="bg-white border-t border-slate-200 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-extrabold text-slate-900">Total Amount</span>
+                  <span id="scan-grand-total" class="text-base sm:text-lg font-extrabold text-slate-900">₹ 0.00</span>
+                </div>
+                <button type="button" id="scan-save-bill-btn" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-md transition disabled:opacity-50" disabled>
+                  Create Invoice
+                </button>
+                <p class="text-center text-[11px] font-semibold text-orange-600">&#10024; Powered by Nobal AI</p>
               </div>
             </div>
 
@@ -2852,29 +2949,141 @@
         return { partyName, invoiceNo, extracted };
       }
 
+      function syncWorkbenchHeaderAndParty() {
+        const bType = document.getElementById('scan-bill-type')?.value || 'purchase';
+        const invNo = document.getElementById('scan-invoice-no')?.value || '—';
+        const invDate = document.getElementById('scan-invoice-date')?.value || new Date().toISOString().slice(0, 10);
+        const partyName = (document.getElementById('scan-party-name')?.value || '').trim();
+        const matchParty = state.parties.find(p => p.name.toLowerCase() === partyName.toLowerCase());
+
+        const typeLbl = document.getElementById('wb-type-label');
+        if (typeLbl) typeLbl.textContent = bType === 'sale' ? 'Sales Invoice #' : 'Purchase Invoice #';
+        const invNoDisp = document.getElementById('wb-inv-no-display');
+        if (invNoDisp) invNoDisp.textContent = invNo;
+        const invDateDisp = document.getElementById('wb-inv-date-display');
+        if (invDateDisp) invDateDisp.textContent = invDate;
+        const gstEl = document.getElementById('wb-party-gst');
+        if (gstEl) gstEl.textContent = (matchParty && matchParty.gstin) || '--';
+        const phEl = document.getElementById('wb-party-phone');
+        if (phEl) phEl.textContent = (matchParty && matchParty.phone) || '--';
+        const posEl = document.getElementById('wb-party-pos');
+        if (posEl) posEl.textContent = (matchParty && matchParty.address) || 'Gujarat';
+      }
+
+      function recalcWorkbenchTotals() {
+        let taxable = 0;
+        let taxSum = 0;
+        scannedItems.forEach(it => {
+          const base = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+          const tax = base * ((Number(it.gst) || 0) / 100);
+          taxable += base;
+          taxSum += tax;
+        });
+        const itemSub = taxable + taxSum;
+        const charges = parseFloat(document.getElementById('wb-additional-charges')?.value) || 0;
+        const discount = parseFloat(document.getElementById('wb-discount-amt')?.value) || 0;
+        const roundOn = document.getElementById('wb-round-off')?.checked;
+        let finalTotal = Math.max(0, itemSub + charges - discount);
+        if (roundOn) finalTotal = Math.round(finalTotal);
+
+        const isIgst = state.settings.taxMode === 'igst';
+        const itemSubEl = document.getElementById('wb-item-subtotal');
+        if (itemSubEl) itemSubEl.textContent = itemSub.toFixed(2);
+        const taxAmtEl = document.getElementById('wb-taxable-amt');
+        if (taxAmtEl) taxAmtEl.textContent = formatCurrency(taxable);
+        const taxAppEl = document.getElementById('wb-tax-applied');
+        if (taxAppEl) taxAppEl.textContent = formatCurrency(taxSum);
+        const subAmtEl = document.getElementById('wb-subtotal-amt');
+        if (subAmtEl) subAmtEl.textContent = formatCurrency(itemSub + charges);
+        const breakdownBox = document.getElementById('wb-tax-breakdown-box');
+        if (breakdownBox) {
+          breakdownBox.innerHTML = isIgst
+            ? `<div class="flex justify-between"><span>IGST</span><span>${formatCurrency(taxSum)}</span></div>`
+            : `<div class="flex justify-between"><span>CGST</span><span>${formatCurrency(taxSum / 2)}</span></div><div class="flex justify-between"><span>SGST</span><span>${formatCurrency(taxSum / 2)}</span></div>`;
+        }
+        const grandEl = document.getElementById('scan-grand-total');
+        if (grandEl) grandEl.textContent = formatCurrency(finalTotal);
+      }
+
       function renderScannedItems() {
+        syncWorkbenchHeaderAndParty();
         const list = document.getElementById('scan-items-list');
         const saveBtn = document.getElementById('scan-save-bill-btn');
+        const countHeading = document.getElementById('wb-items-count-heading');
+        if (countHeading) countHeading.textContent = `ITEMS (${scannedItems.length})`;
+
         if (!scannedItems.length) {
-          list.innerHTML = '<p class="p-2 text-xs text-slate-500">No line items extracted yet.</p>';
-          document.getElementById('scan-grand-total').textContent = '₹0.00';
+          list.innerHTML = '<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">No items extracted yet. Click <strong>+ Add Items</strong> above.</div>';
+          recalcWorkbenchTotals();
           saveBtn.disabled = true;
           return;
         }
-        let total = 0;
+
         list.innerHTML = scannedItems.map((it, idx) => {
-          const lineTotal = it.qty * it.rate * (1 + (it.gst / 100));
-          total += lineTotal;
+          const base = (Number(it.qty) || 0) * (Number(it.rate) || 0);
+          const gstPct = Number(it.gst) || 0;
+          const taxAmt = base * (gstPct / 100);
+          const lineTotal = base + taxAmt;
+          const existsInInv = state.items.some(inv => inv.name.toLowerCase() === String(it.name || '').toLowerCase());
+          const unitLabel = (it.unit || 'PCS').toUpperCase();
+
           return `
-            <div class="grid grid-cols-12 gap-1.5 items-center py-1.5">
-              <input data-scan-idx="${idx}" data-scan-field="name" value="${escapeHtml(it.name)}" class="scan-edit col-span-5 px-2 py-1 rounded border border-slate-200 text-xs text-slate-800" />
-              <input data-scan-idx="${idx}" data-scan-field="qty" type="number" min="1" value="${it.qty}" class="scan-edit col-span-2 px-2 py-1 rounded border border-slate-200 text-xs text-slate-800" />
-              <input data-scan-idx="${idx}" data-scan-field="rate" type="number" step="0.01" value="${it.rate}" class="scan-edit col-span-3 px-2 py-1 rounded border border-slate-200 text-xs text-slate-800" />
-              <button type="button" data-scan-del="${idx}" class="col-span-2 text-rose-600 font-bold text-xs hover:underline">Remove</button>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="text-xs font-extrabold uppercase text-slate-900 leading-snug">${escapeHtml(it.name)}</p>
+                    ${existsInInv ? '' : '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold uppercase tracking-wider">NEW</span>'}
+                  </div>
+                  <div class="grid grid-cols-12 text-[11px] text-slate-500 gap-y-0.5 max-w-xs">
+                    <span class="col-span-5">HSN Code</span>
+                    <span class="col-span-7 text-slate-700 font-medium">${escapeHtml(it.hsn || '—')}</span>
+                    <span class="col-span-5">Qty x Rate</span>
+                    <span class="col-span-7 text-slate-700 font-medium">${Number(it.qty).toFixed(1)} ${escapeHtml(unitLabel)} x ${Number(it.rate).toFixed(1)}</span>
+                    <span class="col-span-5">Tax</span>
+                    <span class="col-span-7 text-slate-700 font-medium">${gstPct.toFixed(1)}% = ${formatCurrency(taxAmt)}</span>
+                  </div>
+                </div>
+                <p class="text-sm font-extrabold text-slate-900 shrink-0">${formatCurrency(lineTotal)}</p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <button type="button" data-scan-replace="${idx}" class="px-3 py-1 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-[11px] font-bold transition">
+                  Replace with Existing Item
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-scan-edit-toggle="${idx}" class="px-3.5 py-1 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-[11px] font-bold transition">EDIT</button>
+                  <button type="button" data-scan-del="${idx}" class="px-3 py-1 rounded-full border border-rose-200 hover:bg-rose-50 text-rose-600 text-[11px] font-bold transition">DEL</button>
+                </div>
+              </div>
+
+              <div id="scan-edit-panel-${idx}" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-12 gap-2">
+                <div class="col-span-12">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Item Name</label>
+                  <input data-scan-idx="${idx}" data-scan-field="name" value="${escapeHtml(it.name)}" class="scan-edit w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900" />
+                </div>
+                <div class="col-span-6 sm:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">HSN</label>
+                  <input data-scan-idx="${idx}" data-scan-field="hsn" value="${escapeHtml(it.hsn || '')}" class="scan-edit w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900" />
+                </div>
+                <div class="col-span-6 sm:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Qty</label>
+                  <input data-scan-idx="${idx}" data-scan-field="qty" type="number" step="any" min="0.1" value="${it.qty}" class="scan-edit w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900" />
+                </div>
+                <div class="col-span-6 sm:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">Rate (₹)</label>
+                  <input data-scan-idx="${idx}" data-scan-field="rate" type="number" step="0.01" value="${it.rate}" class="scan-edit w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900" />
+                </div>
+                <div class="col-span-6 sm:col-span-3">
+                  <label class="block text-[10px] font-bold text-slate-500 mb-0.5">GST (%)</label>
+                  <input data-scan-idx="${idx}" data-scan-field="gst" type="number" step="1" min="0" max="28" value="${gstPct}" class="scan-edit w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900" />
+                </div>
+              </div>
             </div>
           `;
         }).join('');
-        document.getElementById('scan-grand-total').textContent = formatCurrency(total);
+
+        recalcWorkbenchTotals();
         saveBtn.disabled = false;
       }
 
@@ -4380,6 +4589,7 @@
         document.getElementById('scan-bill-type').value = bType;
         document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
         document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
+        if (document.getElementById('scan-invoice-date')) document.getElementById('scan-invoice-date').value = parsed.invoiceDate || new Date().toISOString().slice(0, 10);
         scannedItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
           name: String(it.name || 'Item').trim(),
           hsn: String(it.hsn || '').trim(),
@@ -4571,20 +4781,90 @@
         renderScannedItems();
       });
 
+      document.getElementById('wb-edit-header-btn').addEventListener('click', () => {
+        const panel = document.getElementById('wb-header-edit-panel');
+        const isHidden = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !isHidden);
+        document.getElementById('wb-edit-header-btn').textContent = isHidden ? 'DONE' : 'EDIT';
+      });
+      ['scan-bill-type', 'scan-invoice-no', 'scan-invoice-date', 'scan-party-name'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', syncWorkbenchHeaderAndParty);
+        if (el) el.addEventListener('change', syncWorkbenchHeaderAndParty);
+      });
+      document.getElementById('wb-change-party-btn').addEventListener('click', () => {
+        const opts = state.parties.map(p => ({ value: p.name, label: `${p.name} (${p.type})` }));
+        if (!opts.length) {
+          showToast('No saved parties yet. Type party name directly above.', 'warning');
+          return;
+        }
+        openFilterPicker('Select Party', opts, document.getElementById('scan-party-name').value, val => {
+          document.getElementById('scan-party-name').value = val;
+          syncWorkbenchHeaderAndParty();
+        });
+      });
+      document.getElementById('wb-toggle-charges-btn').addEventListener('click', () => {
+        document.getElementById('wb-charges-box').classList.toggle('hidden');
+      });
+      document.getElementById('wb-toggle-discount-btn').addEventListener('click', () => {
+        document.getElementById('wb-discount-box').classList.toggle('hidden');
+      });
+      document.getElementById('wb-toggle-tax-btn').addEventListener('click', e => {
+        const box = document.getElementById('wb-tax-breakdown-box');
+        const willHide = !box.classList.contains('hidden');
+        box.classList.toggle('hidden', willHide);
+        e.target.innerHTML = willHide ? 'Show Breakdown &#8964;' : 'Hide Breakdown &#8963;';
+      });
+      ['wb-additional-charges', 'wb-discount-amt', 'wb-round-off'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', recalcWorkbenchTotals);
+        if (el) el.addEventListener('change', recalcWorkbenchTotals);
+      });
+
       document.getElementById('scan-items-list').addEventListener('input', e => {
         if (e.target.classList.contains('scan-edit')) {
           const idx = parseInt(e.target.dataset.scanIdx, 10);
           const field = e.target.dataset.scanField;
           if (scannedItems[idx]) {
-            scannedItems[idx][field] = field === 'name' ? e.target.value : (parseFloat(e.target.value) || 0);
-            let total = 0;
-            scannedItems.forEach(it => { total += it.qty * it.rate * (1 + it.gst / 100); });
-            document.getElementById('scan-grand-total').textContent = formatCurrency(total);
+            scannedItems[idx][field] = (field === 'name' || field === 'hsn') ? e.target.value : (parseFloat(e.target.value) || 0);
+            recalcWorkbenchTotals();
           }
         }
       });
 
       document.getElementById('scan-items-list').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-scan-edit-toggle]');
+        if (editBtn) {
+          const idx = editBtn.dataset.scanEditToggle;
+          const panel = document.getElementById(`scan-edit-panel-${idx}`);
+          if (panel) {
+            const willOpen = panel.classList.contains('hidden');
+            panel.classList.toggle('hidden', !willOpen);
+            editBtn.textContent = willOpen ? 'DONE' : 'EDIT';
+            if (!willOpen) renderScannedItems();
+          }
+          return;
+        }
+        const repBtn = e.target.closest('[data-scan-replace]');
+        if (repBtn) {
+          const idx = parseInt(repBtn.dataset.scanReplace, 10);
+          if (!state.items.length) {
+            showToast('No existing items in inventory yet.', 'warning');
+            return;
+          }
+          const opts = state.items.map(i => ({ value: i.id, label: `${i.name} (Stock: ${i.stock})` }));
+          openFilterPicker('Replace with Existing Item', opts, '', itemId => {
+            const inv = state.items.find(i => i.id === itemId);
+            if (inv && scannedItems[idx]) {
+              scannedItems[idx].name = inv.name;
+              scannedItems[idx].hsn = inv.sku || scannedItems[idx].hsn || '';
+              scannedItems[idx].unit = inv.unit || 'Pcs';
+              renderScannedItems();
+              showToast(`Matched to "${inv.name}"!`);
+            }
+          });
+          return;
+        }
         const del = e.target.closest('[data-scan-del]');
         if (del) {
           scannedItems.splice(parseInt(del.dataset.scanDel, 10), 1);
