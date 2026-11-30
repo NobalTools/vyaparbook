@@ -3199,6 +3199,26 @@
               ? '<span class="px-3 py-1 rounded-full border border-emerald-400 bg-emerald-50 text-emerald-700 text-[11px] font-bold">Completed</span>'
               : '<span class="px-3 py-1 rounded-full border border-rose-300 bg-rose-50 text-rose-600 text-[11px] font-bold">Incomplete</span>';
             const invLabel = sc.type === 'sale' ? 'Sale Invoice' : 'Purchase Invoice';
+            if (!isComp) {
+              return `
+                <div class="relative overflow-hidden rounded-2xl bg-rose-600 select-none">
+                  <div class="absolute inset-y-0 right-0 flex items-center justify-end pr-4 text-white">
+                    <button type="button" data-delete-scan="${sc.id}" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-xs font-bold shadow-sm">Delete</button>
+                  </div>
+                  <div data-scan-card="${sc.id}" data-swipe-scan="${sc.id}" class="relative bg-white rounded-2xl border border-slate-200 hover:border-brand-600 p-4 shadow-sm cursor-pointer transition-transform duration-150 space-y-2" style="touch-action:pan-y;">
+                    <div class="flex items-start justify-between gap-2">
+                      <h5 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(sc.partyName || 'Unknown Party')}</h5>
+                      ${badge}
+                    </div>
+                    <p class="text-xs font-medium text-slate-600">${invLabel} #${escapeHtml(sc.invoiceNo || '—')}</p>
+                    <div class="flex items-center justify-between pt-1 text-xs">
+                      <span class="text-slate-500">${escapeHtml(sc.date || '')} &middot; <strong>${(sc.items || []).length} item${(sc.items || []).length === 1 ? '' : 's'}</strong></span>
+                      <span class="text-[11px] font-semibold text-slate-400">&larr; Swipe left to delete</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
             return `
               <div data-scan-card="${sc.id}" class="bg-white rounded-2xl border border-slate-200 hover:border-brand-600 p-4 shadow-sm cursor-pointer transition space-y-2">
                 <div class="flex items-start justify-between gap-2">
@@ -3208,7 +3228,7 @@
                 <p class="text-xs font-medium text-slate-600">${invLabel} #${escapeHtml(sc.invoiceNo || '—')}</p>
                 <div class="flex items-center justify-between pt-1 text-xs">
                   <span class="text-slate-500">${escapeHtml(sc.date || '')} &middot; <strong>${(sc.items || []).length} item${(sc.items || []).length === 1 ? '' : 's'}</strong></span>
-                  ${isComp ? `<span class="text-sm font-extrabold text-slate-900">${formatCurrency(sc.grandTotal)}</span>` : '<span class="text-xs font-bold text-brand-600">Tap to review &rarr;</span>'}
+                  <span class="text-sm font-extrabold text-slate-900">${formatCurrency(sc.grandTotal)}</span>
                 </div>
               </div>
             `;
@@ -4537,7 +4557,68 @@
           renderRecentScans();
         });
       });
+      function deleteIncompleteScanById(scanId) {
+        ensureScanHistory();
+        state.scanHistory = state.scanHistory.filter(x => x.id !== scanId);
+        if (activeIncompleteScanId === scanId) activeIncompleteScanId = null;
+        saveState();
+        renderRecentScans();
+        showToast('Incomplete bill deleted!');
+      }
+
+      let swipeState = { card: null, startX: 0, startY: 0, dx: 0, swiping: false, justSwiped: false };
+      const recentScansListEl = document.getElementById('recent-scans-list');
+
+      recentScansListEl.addEventListener('touchstart', e => {
+        const card = e.target.closest('[data-swipe-scan]');
+        if (!card || !e.touches || !e.touches.length) return;
+        swipeState = { card, startX: e.touches[0].clientX, startY: e.touches[0].clientY, dx: 0, swiping: false, justSwiped: false };
+        card.style.transition = 'none';
+      }, { passive: true });
+
+      recentScansListEl.addEventListener('touchmove', e => {
+        if (!swipeState.card || !e.touches || !e.touches.length) return;
+        const dx = e.touches[0].clientX - swipeState.startX;
+        const dy = e.touches[0].clientY - swipeState.startY;
+        if (!swipeState.swiping && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          swipeState.swiping = true;
+        }
+        if (swipeState.swiping && dx < 0) {
+          swipeState.dx = Math.max(-140, dx);
+          swipeState.card.style.transform = `translateX(${swipeState.dx}px)`;
+        }
+      }, { passive: true });
+
+      recentScansListEl.addEventListener('touchend', () => {
+        if (!swipeState.card) return;
+        const card = swipeState.card;
+        const dx = swipeState.dx;
+        card.style.transition = 'transform 180ms ease';
+        if (dx <= -90) {
+          swipeState.justSwiped = true;
+          card.style.transform = 'translateX(-100%)';
+          const id = card.dataset.swipeScan;
+          setTimeout(() => deleteIncompleteScanById(id), 160);
+        } else if (dx <= -45) {
+          swipeState.justSwiped = true;
+          card.style.transform = 'translateX(-88px)';
+        } else {
+          card.style.transform = 'translateX(0)';
+        }
+        swipeState.card = null;
+        swipeState.swiping = false;
+      });
+
       document.getElementById('recent-scans-list').addEventListener('click', e => {
+        const delScanBtn = e.target.closest('[data-delete-scan]');
+        if (delScanBtn) {
+          deleteIncompleteScanById(delScanBtn.dataset.deleteScan);
+          return;
+        }
+        if (swipeState.justSwiped) {
+          swipeState.justSwiped = false;
+          return;
+        }
         const card = e.target.closest('[data-scan-card]');
         if (!card) return;
         ensureScanHistory();
