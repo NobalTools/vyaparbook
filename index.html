@@ -1206,6 +1206,57 @@
     </div>
   </div>
 
+  <!-- MODAL: CREATE INVOICE STAGING / MULTI-PAGE PREVIEW -->
+  <div id="scan-staging-modal" class="hidden fixed inset-0 z-[103] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-slate-50 sm:rounded-2xl max-w-lg w-full h-full sm:h-auto sm:max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- White Header -->
+      <div class="bg-white border-b border-slate-200 px-4 py-3.5 flex items-center gap-2.5 shrink-0">
+        <button type="button" data-close-modal="scan-staging-modal" class="p-2 rounded-xl hover:bg-slate-100 text-brand-600" title="Back">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <h3 class="text-base font-extrabold text-slate-900">Create Invoice</h3>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Main Page Preview -->
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex items-center justify-center min-h-[280px] sm:min-h-[340px]">
+          <img id="staging-main-img" src="" alt="Bill Page Preview" class="w-full max-h-[380px] object-contain" />
+          <div id="staging-pdf-placeholder" class="hidden p-8 text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-extrabold text-base mx-auto">PDF</div>
+            <p id="staging-pdf-name" class="text-xs font-bold text-slate-800 break-all"></p>
+          </div>
+          <span id="staging-page-counter" class="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-slate-900/80 text-white text-xs font-bold">1/1</span>
+        </div>
+
+        <!-- Thumbnail Strip + Add Page (+) -->
+        <div class="flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar" id="staging-thumbs-strip"></div>
+        <input id="staging-add-page-input" type="file" accept="image/*,.pdf" multiple class="hidden" />
+
+        <!-- Yellow Info Banner -->
+        <div class="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
+          <span class="w-5 h-5 rounded-full border border-slate-400 text-slate-600 flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">i</span>
+          <p>Please ensure all pages you attach belong to the <strong>same invoice</strong>. Multi-invoice uploads are not supported yet.</p>
+        </div>
+      </div>
+
+      <!-- Bottom Bar: Transaction Type + Proceed -->
+      <div class="bg-white border-t border-slate-200 px-4 py-3.5 flex items-end justify-between gap-3 shrink-0">
+        <div class="flex-1">
+          <p class="text-[11px] font-bold text-slate-500 mb-1">Transaction Type</p>
+          <input type="hidden" id="staging-tx-type" value="purchase" />
+          <button type="button" id="staging-tx-type-btn" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs sm:text-sm font-semibold flex items-center justify-between transition">
+            <span>Purchase Invoice</span>
+            <span class="text-slate-500">&#9662;</span>
+          </button>
+        </div>
+        <button type="button" id="staging-proceed-btn" class="px-7 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold shadow-md transition shrink-0">
+          Proceed
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRMATION (REPLACES window.confirm) -->
   <div id="confirm-modal" class="hidden fixed inset-0 z-[110] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
@@ -4162,7 +4213,95 @@
         document.getElementById('scanner-run-btn').click();
       });
 
-      async function runGeminiBillScan(dataUrl, mimeType, fileName) {
+      let stagedScanPages = [];
+      let stagedActiveIdx = 0;
+
+      function renderStagingModal() {
+        const mainImg = document.getElementById('staging-main-img');
+        const pdfBox = document.getElementById('staging-pdf-placeholder');
+        const pdfName = document.getElementById('staging-pdf-name');
+        const counter = document.getElementById('staging-page-counter');
+        const strip = document.getElementById('staging-thumbs-strip');
+        const proceedBtn = document.getElementById('staging-proceed-btn');
+
+        if (!stagedScanPages.length) {
+          closeModal('scan-staging-modal');
+          return;
+        }
+        if (stagedActiveIdx >= stagedScanPages.length) stagedActiveIdx = stagedScanPages.length - 1;
+        const activePage = stagedScanPages[stagedActiveIdx];
+
+        if (activePage.mimeType === 'application/pdf') {
+          mainImg.classList.add('hidden');
+          pdfBox.classList.remove('hidden');
+          pdfName.textContent = activePage.name || 'Invoice.pdf';
+        } else {
+          pdfBox.classList.add('hidden');
+          mainImg.classList.remove('hidden');
+          mainImg.src = activePage.dataUrl;
+        }
+        counter.textContent = `${stagedActiveIdx + 1}/${stagedScanPages.length}`;
+        proceedBtn.disabled = stagedScanPages.length === 0;
+
+        const thumbsHtml = stagedScanPages.map((pg, idx) => {
+          const isSel = idx === stagedActiveIdx;
+          return `
+            <div class="flex flex-col items-center gap-1 shrink-0">
+              <div class="relative">
+                <button type="button" data-stage-select="${idx}" class="w-16 h-16 rounded-xl overflow-hidden border-2 ${isSel ? 'border-brand-600 ring-2 ring-indigo-100' : 'border-slate-200'} bg-white flex items-center justify-center">
+                  ${pg.mimeType === 'application/pdf'
+                    ? '<span class="text-[11px] font-extrabold text-rose-600">PDF</span>'
+                    : `<img src="${pg.dataUrl}" alt="Page ${idx + 1}" class="w-full h-full object-cover" />`}
+                </button>
+                <button type="button" data-stage-remove="${idx}" class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-white border-2 border-brand-600 text-brand-600 flex items-center justify-center text-xs font-extrabold shadow-sm hover:bg-rose-50 hover:text-rose-600 hover:border-rose-600">&times;</button>
+              </div>
+              <span class="text-[11px] font-semibold ${isSel ? 'text-brand-600' : 'text-slate-500'}">${idx + 1}</span>
+            </div>
+          `;
+        }).join('');
+
+        strip.innerHTML = thumbsHtml + `
+          <div class="flex flex-col items-center gap-1 shrink-0">
+            <button type="button" id="staging-add-more-btn" class="w-16 h-16 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/50 hover:bg-indigo-100 text-brand-600 flex items-center justify-center text-2xl font-light transition" title="Add another page">
+              +
+            </button>
+            <span class="text-[11px] text-slate-400">Add</span>
+          </div>
+        `;
+      }
+
+      function addFilesToStaging(fileList, openIfNew) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        let loaded = 0;
+        files.forEach(file => {
+          const isImg = file.type.startsWith('image/');
+          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+          if (!isImg && !isPdf) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            stagedScanPages.push({
+              dataUrl: ev.target.result,
+              mimeType: isPdf ? 'application/pdf' : (file.type || 'image/jpeg'),
+              name: file.name
+            });
+            loaded++;
+            if (loaded === files.length || stagedScanPages.length > 0) {
+              stagedActiveIdx = stagedScanPages.length - 1;
+              renderStagingModal();
+              if (openIfNew) {
+                const defaultType = document.getElementById('scan-bill-type')?.value || 'purchase';
+                document.getElementById('staging-tx-type').value = defaultType;
+                setFilterBtnLabel('staging-tx-type-btn', defaultType === 'sale' ? 'Sales Invoice' : 'Purchase Invoice');
+                openModal('scan-staging-modal');
+              }
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function runGeminiBillScan(pages, chosenTxType) {
         const badge = document.getElementById('scanner-status-badge');
         const animLine = document.getElementById('scanner-anim-line');
         const geminiKey = (document.getElementById('scan-gemini-key')?.value || state.settings.geminiApiKey || '').trim();
@@ -4173,18 +4312,23 @@
         }
 
         const prompt =
-          'You are an expert Indian GST invoice parser for Nobal Tools. ' +
-          'Extract this bill/invoice into STRICT JSON ONLY (no markdown fences, no commentary) with this exact schema: ' +
+          `You are an expert Indian GST invoice parser for Nobal Tools. You are given ${pages.length} page(s) of the SAME ${chosenTxType === 'sale' ? 'SALES' : 'PURCHASE'} invoice. ` +
+          'Combine all pages and extract into STRICT JSON ONLY (no markdown fences, no commentary) with this exact schema: ' +
           '{"billType":"purchase"|"sale","partyName":string,"invoiceNo":string,"invoiceDate":"YYYY-MM-DD","items":[{"name":string,"hsn":string,"qty":number,"unit":string,"rate":number,"gst":number}]}. ' +
           'Rules: (1) If the buyer/bill-to is Nobal Tools / Nobel Tools, set billType="purchase" and partyName to the SELLER/SUPPLIER name at the top. ' +
-          '(2) Extract EVERY line item accurately. (3) "rate" must be the per-unit taxable rate (excluding GST); "gst" must be total GST % (e.g. 18 if CGST 9% + SGST 9%).';
+          '(2) Extract EVERY line item across ALL pages accurately without duplicating. (3) "rate" must be the per-unit taxable rate (excluding GST); "gst" must be total GST % (e.g. 18 if CGST 9% + SGST 9%).';
 
         let rawOut = '';
         if (geminiKey.startsWith('gsk_')) {
-          if (mimeType === 'application/pdf') {
+          const imgPages = pages.filter(p => p.mimeType !== 'application/pdf');
+          if (!imgPages.length) {
             throw new Error('Groq Vision scans bill photos (JPG/PNG). Please upload a bill photo or take a camera picture.');
           }
-          badge.textContent = 'Scanning with Groq Vision AI...';
+          badge.textContent = `Scanning ${imgPages.length} page(s) with Groq AI...`;
+          const contentParts = [
+            { type: 'text', text: prompt },
+            ...imgPages.slice(0, 5).map(p => ({ type: 'image_url', image_url: { url: p.dataUrl } }))
+          ];
           const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
             method: 'POST',
             headers: {
@@ -4195,13 +4339,7 @@
               model: 'qwen/qwen3.8-27b',
               temperature: 0.1,
               response_format: { type: 'json_object' },
-              messages: [{
-                role: 'user',
-                content: [
-                  { type: 'text', text: prompt },
-                  { type: 'image_url', image_url: { url: dataUrl } }
-                ]
-              }]
+              messages: [{ role: 'user', content: contentParts }]
             })
           });
           if (!groqRes.ok) {
@@ -4212,18 +4350,16 @@
           const groqJson = await groqRes.json();
           rawOut = groqJson?.choices?.[0]?.message?.content || '';
         } else {
-          badge.textContent = mimeType === 'application/pdf' ? 'Scanning PDF with Gemini AI...' : 'Scanning Image with Gemini AI...';
-          const base64Data = dataUrl.split(',')[1];
+          badge.textContent = `Scanning ${pages.length} page(s) with Gemini AI...`;
+          const parts = [
+            { text: prompt },
+            ...pages.map(p => ({ inlineData: { mimeType: p.mimeType, data: p.dataUrl.split(',')[1] } }))
+          ];
           const gRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
             body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: prompt },
-                  { inlineData: { mimeType, data: base64Data } }
-                ]
-              }],
+              contents: [{ parts }],
               generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
             })
           });
@@ -4240,7 +4376,7 @@
         const parsed = JSON.parse(cleaned);
 
         animLine.classList.add('hidden');
-        const bType = parsed.billType === 'sale' ? 'sale' : 'purchase';
+        const bType = chosenTxType || (parsed.billType === 'sale' ? 'sale' : 'purchase');
         document.getElementById('scan-bill-type').value = bType;
         document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
         document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
@@ -4254,10 +4390,9 @@
         }));
         document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
         renderScannedItems();
-        badge.textContent = `Gemini AI: ${scannedItems.length} item(s)`;
+        badge.textContent = `AI Extracted: ${scannedItems.length} item(s)`;
         badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
 
-        // Save as Incomplete in Recent Scans until user clicks "Add Purchase Bill & Update Stock"
         ensureScanHistory();
         const incId = 'scn_inc_' + Date.now();
         activeIncompleteScanId = incId;
@@ -4280,70 +4415,21 @@
         if (scannedItems.length && autoAdd) {
           saveScannedBill(true);
         } else {
-          showToast(`Gemini AI extracted ${scannedItems.length} item(s)! Review & click "Add Purchase Bill".`);
+          showToast(`AI extracted ${scannedItems.length} item(s) from ${pages.length} page(s)!`);
         }
       }
 
-      document.getElementById('scanner-file-input').addEventListener('change', async e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const isImg = file.type.startsWith('image/');
-        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+      document.getElementById('scanner-file-input').addEventListener('change', e => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const first = files[0];
+        const isImg = first.type.startsWith('image/');
+        const isPdf = first.type === 'application/pdf' || /\.pdf$/i.test(first.name);
 
         if (isImg || isPdf) {
-          const reader = new FileReader();
-          reader.onload = async ev => {
-            document.getElementById('scanner-workbench').classList.remove('hidden');
-            if (isImg) {
-              document.getElementById('scanner-preview-img').src = ev.target.result;
-              document.getElementById('scanner-preview-box').classList.remove('hidden');
-            } else {
-              document.getElementById('scanner-preview-box').classList.add('hidden');
-            }
-
-            const badge = document.getElementById('scanner-status-badge');
-            const animLine = document.getElementById('scanner-anim-line');
-            badge.textContent = isPdf ? 'Reading PDF...' : 'Scanning bill...';
-            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
-            animLine.classList.remove('hidden');
-
-            try {
-              await runGeminiBillScan(ev.target.result, isPdf ? 'application/pdf' : (file.type || 'image/jpeg'), file.name);
-              return;
-            } catch (err) {
-              if (err && err.message === 'INVALID_KEY') {
-                showToast('Paste your free Gemini Key (AQ... or AIza...) in AI Key box for exact PDF/Photo scanning.', 'warning');
-              } else {
-                showToast(`Gemini AI: ${err.message || 'Scan failed'}. Trying offline OCR...`, 'warning');
-              }
-            }
-
-            // Fallback to Tesseract OCR only for images
-            if (isImg && typeof Tesseract !== 'undefined') {
-              try {
-                badge.textContent = 'Offline OCR reading...';
-                const result = await Tesseract.recognize(ev.target.result, 'eng');
-                const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
-                animLine.classList.add('hidden');
-                document.getElementById('scanner-raw-text').value = ocrText;
-                if (ocrText) {
-                  document.getElementById('scanner-run-btn').click();
-                } else {
-                  badge.textContent = 'No text detected';
-                  badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
-                }
-              } catch (ocrErr) {
-                animLine.classList.add('hidden');
-                badge.textContent = 'OCR failed';
-                badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
-              }
-            } else {
-              animLine.classList.add('hidden');
-              badge.textContent = 'Needs Gemini AI Key';
-              badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
-            }
-          };
-          reader.readAsDataURL(file);
+          stagedScanPages = [];
+          stagedActiveIdx = 0;
+          addFilesToStaging(files, true);
         } else {
           const reader = new FileReader();
           reader.onload = ev => {
@@ -4351,7 +4437,100 @@
             document.getElementById('scanner-raw-text').value = ev.target.result;
             document.getElementById('scanner-run-btn').click();
           };
-          reader.readAsText(file);
+          reader.readAsText(first);
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('staging-thumbs-strip').addEventListener('click', e => {
+        const addBtn = e.target.closest('#staging-add-more-btn');
+        if (addBtn) {
+          document.getElementById('staging-add-page-input').click();
+          return;
+        }
+        const rmBtn = e.target.closest('[data-stage-remove]');
+        if (rmBtn) {
+          const idx = parseInt(rmBtn.dataset.stageRemove, 10);
+          stagedScanPages.splice(idx, 1);
+          renderStagingModal();
+          return;
+        }
+        const selBtn = e.target.closest('[data-stage-select]');
+        if (selBtn) {
+          stagedActiveIdx = parseInt(selBtn.dataset.stageSelect, 10);
+          renderStagingModal();
+        }
+      });
+
+      document.getElementById('staging-add-page-input').addEventListener('change', e => {
+        addFilesToStaging(e.target.files, false);
+        e.target.value = '';
+      });
+
+      document.getElementById('staging-tx-type-btn').addEventListener('click', () => {
+        openFilterPicker('Select Transaction Type', [
+          { value: 'purchase', label: 'Purchase Invoice' },
+          { value: 'sale', label: 'Sales Invoice' }
+        ], document.getElementById('staging-tx-type').value, (val, label) => {
+          document.getElementById('staging-tx-type').value = val;
+          setFilterBtnLabel('staging-tx-type-btn', label);
+        });
+      });
+
+      document.getElementById('staging-proceed-btn').addEventListener('click', async () => {
+        if (!stagedScanPages.length) return;
+        const pagesToScan = stagedScanPages.map(p => ({ ...p }));
+        const txType = document.getElementById('staging-tx-type').value || 'purchase';
+        closeModal('scan-staging-modal');
+
+        document.getElementById('scanner-workbench').classList.remove('hidden');
+        const firstImg = pagesToScan.find(p => p.mimeType !== 'application/pdf');
+        if (firstImg) {
+          document.getElementById('scanner-preview-img').src = firstImg.dataUrl;
+          document.getElementById('scanner-preview-box').classList.remove('hidden');
+        } else {
+          document.getElementById('scanner-preview-box').classList.add('hidden');
+        }
+
+        const badge = document.getElementById('scanner-status-badge');
+        const animLine = document.getElementById('scanner-anim-line');
+        badge.textContent = `Scanning ${pagesToScan.length} page(s)...`;
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
+        animLine.classList.remove('hidden');
+
+        try {
+          await runGeminiBillScan(pagesToScan, txType);
+          return;
+        } catch (err) {
+          if (err && err.message === 'INVALID_KEY') {
+            showToast('Paste your free Groq (gsk_...) or Gemini key in AI Key box.', 'warning');
+          } else {
+            showToast(`AI Scan: ${err.message || 'Scan failed'}. Trying offline OCR...`, 'warning');
+          }
+        }
+
+        if (firstImg && typeof Tesseract !== 'undefined') {
+          try {
+            badge.textContent = 'Offline OCR reading...';
+            const result = await Tesseract.recognize(firstImg.dataUrl, 'eng');
+            const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
+            animLine.classList.add('hidden');
+            document.getElementById('scanner-raw-text').value = ocrText;
+            if (ocrText) {
+              document.getElementById('scanner-run-btn').click();
+            } else {
+              badge.textContent = 'No text detected';
+              badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+            }
+          } catch (ocrErr) {
+            animLine.classList.add('hidden');
+            badge.textContent = 'OCR failed';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+          }
+        } else {
+          animLine.classList.add('hidden');
+          badge.textContent = 'Needs AI Key';
+          badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
         }
       });
 
