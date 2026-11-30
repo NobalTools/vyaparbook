@@ -316,10 +316,10 @@
               </div>
             </div>
 
-            <!-- Active Scan Review Workbench (My BillBook Create Invoice Layout) -->
-            <div id="scanner-workbench" class="hidden rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden shadow-md">
+            <!-- Active Scan Review Workbench (Full-Screen Mobile Create Invoice Page) -->
+            <div id="scanner-workbench" class="hidden fixed inset-0 z-[95] bg-slate-50 flex flex-col overflow-hidden no-print">
               <!-- Top White Bar -->
-              <div class="bg-white border-b border-slate-200 px-4 py-3.5 flex items-center justify-between gap-2">
+              <div class="bg-white border-b border-slate-200 px-4 py-3.5 flex items-center justify-between gap-2 shrink-0 shadow-xs">
                 <div class="flex items-center gap-2">
                   <button type="button" id="scanner-close-wb-btn" class="p-1.5 rounded-xl hover:bg-slate-100 text-brand-600" title="Back">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
@@ -329,7 +329,7 @@
                 <span id="scanner-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600">Scanning...</span>
               </div>
 
-              <div class="p-3.5 sm:p-4 space-y-3.5">
+              <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 w-full max-w-2xl mx-auto">
                 <!-- Bill Photo Preview (Collapsible / Scanning Animation) -->
                 <div id="scanner-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
                   <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-44 object-contain mx-auto" />
@@ -476,7 +476,8 @@
               </div>
 
               <!-- Sticky Bottom Total + Create Invoice CTA -->
-              <div class="bg-white border-t border-slate-200 p-4 space-y-3">
+              <div class="bg-white border-t border-slate-200 px-4 py-3.5 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.06)]">
+                <div class="max-w-2xl mx-auto space-y-2.5">
                 <div class="flex items-center justify-between">
                   <span class="text-sm font-extrabold text-slate-900">Total Amount</span>
                   <span id="scan-grand-total" class="text-base sm:text-lg font-extrabold text-slate-900">₹ 0.00</span>
@@ -485,6 +486,7 @@
                   Create Invoice
                 </button>
                 <p class="text-center text-[11px] font-semibold text-orange-600">&#10024; Powered by Nobal AI</p>
+                </div>
               </div>
             </div>
 
