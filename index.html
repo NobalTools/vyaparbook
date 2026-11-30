@@ -1332,6 +1332,7 @@
         <!-- Thumbnail Strip + Add Page (+) -->
         <div class="flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar" id="staging-thumbs-strip"></div>
         <input id="staging-add-page-input" type="file" accept="image/*,.pdf" multiple class="hidden" />
+        <input id="staging-add-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
 
         <!-- Yellow Info Banner -->
         <div class="rounded-2xl bg-amber-50 border border-amber-100 px-4 py-3 flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
@@ -4463,7 +4464,11 @@
         }
       }
 
-      document.getElementById('fab-open-camera-btn').addEventListener('click', () => openLiveCamera(false));
+      document.getElementById('fab-open-camera-btn').addEventListener('click', () => {
+        const camInp = document.getElementById('scanner-camera-input');
+        camInp.value = '';
+        camInp.click();
+      });
       document.getElementById('live-cam-close-btn').addEventListener('click', stopLiveCamera);
       document.getElementById('live-cam-done-btn').addEventListener('click', stopLiveCamera);
       document.getElementById('live-cam-flip-btn').addEventListener('click', () => {
@@ -4527,15 +4532,30 @@
           openModal('scan-staging-modal');
         }
       });
+      function handleScannerSelectedFiles(files) {
+        if (!files || !files.length) return;
+        const first = files[0];
+        const isImg = (first.type && first.type.startsWith('image/')) || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(first.name || '');
+        const isPdf = first.type === 'application/pdf' || /\.pdf$/i.test(first.name || '');
+        if (isImg || isPdf) {
+          stagedScanPages = [];
+          stagedActiveIdx = 0;
+          addFilesToStaging(files, true);
+        } else {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            document.getElementById('scanner-workbench').classList.remove('hidden');
+            document.getElementById('scanner-raw-text').value = ev.target.result;
+            document.getElementById('scanner-run-btn').click();
+          };
+          reader.readAsText(first);
+        }
+      }
       ['scanner-camera-input', 'scanner-gallery-input', 'scanner-pdf-input'].forEach(inpId => {
         document.getElementById(inpId).addEventListener('change', e => {
           const files = Array.from(e.target.files || []);
           if (!files.length) return;
-          const dt = new DataTransfer();
-          files.forEach(f => dt.items.add(f));
-          const mainInput = document.getElementById('scanner-file-input');
-          mainInput.files = dt.files;
-          mainInput.dispatchEvent(new Event('change'));
+          handleScannerSelectedFiles(files);
           e.target.value = '';
         });
       });
@@ -4865,30 +4885,27 @@
       document.getElementById('scanner-file-input').addEventListener('change', e => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
-        const first = files[0];
-        const isImg = first.type.startsWith('image/');
-        const isPdf = first.type === 'application/pdf' || /\.pdf$/i.test(first.name);
-
-        if (isImg || isPdf) {
-          stagedScanPages = [];
-          stagedActiveIdx = 0;
-          addFilesToStaging(files, true);
-        } else {
-          const reader = new FileReader();
-          reader.onload = ev => {
-            document.getElementById('scanner-workbench').classList.remove('hidden');
-            document.getElementById('scanner-raw-text').value = ev.target.result;
-            document.getElementById('scanner-run-btn').click();
-          };
-          reader.readAsText(first);
-        }
+        handleScannerSelectedFiles(files);
         e.target.value = '';
       });
 
       document.getElementById('staging-thumbs-strip').addEventListener('click', e => {
         const addBtn = e.target.closest('#staging-add-more-btn');
         if (addBtn) {
-          openLiveCamera(true);
+          openFilterPicker('Add Another Page', [
+            { value: 'camera', label: 'Open Phone Camera (1x / 2x)' },
+            { value: 'gallery', label: 'Choose from Gallery / PDF' }
+          ], 'camera', (val) => {
+            if (val === 'camera') {
+              const inp = document.getElementById('staging-add-camera-input');
+              inp.value = '';
+              inp.click();
+            } else {
+              const inp = document.getElementById('staging-add-page-input');
+              inp.value = '';
+              inp.click();
+            }
+          });
           return;
         }
         const rmBtn = e.target.closest('[data-stage-remove]');
@@ -4906,6 +4923,10 @@
       });
 
       document.getElementById('staging-add-page-input').addEventListener('change', e => {
+        addFilesToStaging(e.target.files, false);
+        e.target.value = '';
+      });
+      document.getElementById('staging-add-camera-input').addEventListener('change', e => {
         addFilesToStaging(e.target.files, false);
         e.target.value = '';
       });
