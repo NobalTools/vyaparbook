@@ -324,7 +324,7 @@
                   <button type="button" id="scanner-close-wb-btn" class="p-1.5 rounded-xl hover:bg-slate-100 text-brand-600" title="Back">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
                   </button>
-                  <h4 class="text-base font-extrabold text-slate-900">Create Invoice</h4>
+                  <h4 id="wb-page-heading" class="text-base font-extrabold text-slate-900">Create Purchase</h4>
                 </div>
                 <span id="scanner-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600">Scanning...</span>
               </div>
@@ -336,20 +336,28 @@
                   <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
                 </div>
 
-                <!-- Card 1: Invoice Header + EDIT -->
+                <!-- Card 1: Invoice Header + EDIT (App Purchase Invoice # + Original Invoice #) -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
                   <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <p class="text-xs sm:text-sm font-bold text-slate-900">
+                    <div class="space-y-1">
+                      <p class="text-xs sm:text-sm font-bold text-slate-800">
                         <span id="wb-type-label">Purchase Invoice #</span>
                         <span class="text-slate-400 font-normal"> - </span>
-                        <span id="wb-inv-no-display" class="text-slate-600 font-semibold">—</span>
+                        <span id="wb-inv-no-display" class="text-slate-500 font-semibold">—</span>
                       </p>
-                      <p class="text-xs text-slate-500 mt-1"><span id="wb-inv-date-display">Today</span></p>
+                      <p id="wb-orig-inv-row" class="text-xs sm:text-sm font-bold text-slate-800">
+                        <span>Original Invoice #</span>
+                        <span class="text-slate-400 font-normal"> - </span>
+                        <span id="wb-orig-inv-display" class="text-slate-500 font-semibold">—</span>
+                      </p>
+                      <p class="text-xs text-slate-700 font-medium pt-0.5">
+                        <span id="wb-inv-date-display">Today</span>
+                        <span class="text-slate-400 font-normal"> - 7 day(s) to due</span>
+                      </p>
                     </div>
-                    <button type="button" id="wb-edit-header-btn" class="px-3.5 py-1 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-[11px] font-bold transition">EDIT</button>
+                    <button type="button" id="wb-edit-header-btn" class="px-3.5 py-1 rounded-full border border-slate-200 hover:border-brand-600 text-brand-600 text-[11px] font-bold transition shrink-0">EDIT</button>
                   </div>
-                  <div id="wb-header-edit-panel" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                  <div id="wb-header-edit-panel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2.5 border-t border-slate-100">
                     <div>
                       <label class="block text-[10px] font-semibold text-slate-500 mb-1">Bill Type</label>
                       <select id="scan-bill-type" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium">
@@ -358,12 +366,16 @@
                       </select>
                     </div>
                     <div>
-                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice #</label>
-                      <input id="scan-invoice-no" type="text" placeholder="INV-001" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
-                    </div>
-                    <div>
                       <label class="block text-[10px] font-semibold text-slate-500 mb-1">Invoice Date</label>
                       <input id="scan-invoice-date" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs" />
+                    </div>
+                    <div>
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Purchase / App Invoice #</label>
+                      <input id="scan-invoice-no" type="text" placeholder="PUR/2026-27/1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono" />
+                    </div>
+                    <div id="wb-orig-inv-edit-wrap">
+                      <label class="block text-[10px] font-semibold text-slate-500 mb-1">Original Invoice # (Supplier Bill)</label>
+                      <input id="scan-orig-invoice-no" type="text" placeholder="e.g. 4164" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono" />
                     </div>
                   </div>
                 </div>
@@ -377,19 +389,19 @@
                   <div class="grid grid-cols-2 gap-3 text-xs pt-1">
                     <div>
                       <p class="text-[11px] text-slate-400">GST Number</p>
-                      <p id="wb-party-gst" class="font-semibold text-slate-700 mt-0.5">--</p>
+                      <input id="scan-party-gst" type="text" placeholder="--" class="w-full font-semibold text-slate-700 uppercase bg-transparent focus:outline-none focus:bg-slate-50 rounded px-1 -ml-1 py-0.5 mt-0.5" />
                     </div>
                     <div>
                       <p class="text-[11px] text-slate-400">Contact Number</p>
-                      <p id="wb-party-phone" class="font-semibold text-slate-700 mt-0.5">--</p>
+                      <input id="scan-party-phone" type="text" placeholder="--" class="w-full font-semibold text-slate-700 bg-transparent focus:outline-none focus:bg-slate-50 rounded px-1 -ml-1 py-0.5 mt-0.5" />
                     </div>
                     <div>
                       <p class="text-[11px] text-slate-400">PAN Number</p>
-                      <p id="wb-party-pan" class="font-semibold text-slate-700 mt-0.5">--</p>
+                      <input id="scan-party-pan" type="text" placeholder="--" class="w-full font-semibold text-slate-700 uppercase bg-transparent focus:outline-none focus:bg-slate-50 rounded px-1 -ml-1 py-0.5 mt-0.5" />
                     </div>
                     <div>
                       <p class="text-[11px] text-slate-400">Place of Supply</p>
-                      <p id="wb-party-pos" class="font-semibold text-slate-800 mt-0.5">Gujarat</p>
+                      <input id="scan-party-pos" type="text" placeholder="Gujarat" class="w-full font-semibold text-slate-800 bg-transparent focus:outline-none focus:bg-slate-50 rounded px-1 -ml-1 py-0.5 mt-0.5" />
                     </div>
                   </div>
                   <div class="pt-2 border-t border-slate-100">
@@ -714,12 +726,20 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Prefix</label>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Sales Invoice Prefix</label>
                   <input id="set-inv-prefix" type="text" placeholder="2026-27/" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Starting Serial Number</label>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Sales Starting Serial</label>
                   <input id="set-inv-start" type="number" min="1" placeholder="966" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Purchase Invoice Prefix (App)</label>
+                  <input id="set-pur-prefix" type="text" placeholder="PUR/2026-27/" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Purchase Starting Serial</label>
+                  <input id="set-pur-start" type="number" min="1" placeholder="1" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Default Invoice Terms</label>
@@ -1089,6 +1109,10 @@
             <input id="party-gstin" type="text" placeholder="24ABCDE1234F1Z5" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
           </div>
           <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">PAN Number (Optional)</label>
+            <input id="party-pan" type="text" placeholder="ABCDE1234F" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
+          </div>
+          <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Opening Balance (₹)</label>
             <input id="party-balance" type="number" step="0.01" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
@@ -1139,12 +1163,16 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Invoice Number</label>
+            <label id="bill-number-label" class="block text-xs font-semibold text-slate-700 mb-1">Invoice Number</label>
             <input id="bill-number" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
           </div>
-          <div>
+          <div id="bill-orig-number-wrap" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Original Invoice # (Supplier)</label>
+            <input id="bill-orig-number" type="text" placeholder="e.g. 4164" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono" />
+          </div>
+          <div id="bill-notes-wrap" class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-700 mb-1">Notes / Terms (Optional)</label>
             <input id="bill-notes" type="text" placeholder="e.g. Delivery within 24 hrs" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
@@ -1203,12 +1231,16 @@
   <!-- MODAL: PRINT / VIEW INVOICE -->
   <div id="invoice-print-modal" class="hidden fixed inset-0 z-[90] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-0 sm:p-4">
     <div class="bg-slate-100 sm:rounded-2xl max-w-4xl w-full h-full sm:h-auto sm:max-h-[94vh] shadow-2xl flex flex-col overflow-hidden">
-      <div class="bg-white border-b border-slate-200 text-slate-900 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
+      <div class="bg-white border-b border-slate-200 text-slate-900 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
         <div class="flex items-center gap-2">
           <button type="button" data-close-modal="invoice-print-modal" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-700" title="Back">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
-          <span class="text-xs sm:text-sm font-bold text-slate-900">Invoice Preview</span>
+          <span id="invoice-preview-title" class="text-xs sm:text-sm font-bold text-slate-900">Invoice Preview</span>
+        </div>
+        <div id="invoice-view-tabs" class="hidden flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="inv-tab-app-btn" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-brand-600 shadow-xs transition">App Bill</button>
+          <button type="button" id="inv-tab-orig-btn" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Original Bill</button>
         </div>
       </div>
       <div class="flex-1 overflow-y-auto p-3 sm:p-6">
@@ -1433,6 +1465,9 @@
             pan: 'ARMPK6610M',
             invPrefix: '2026-27/',
             invStart: 966,
+            purPrefix: 'PUR/2026-27/',
+            purStart: 1,
+            purNextSerial: 1,
             defaultGst: 18,
             upiId: 'nobaltools@upi',
             bankHolder: 'Nobal Tools',
@@ -1856,8 +1891,8 @@
                 </span>
               </div>
               <div class="mt-2.5 text-[11px] text-slate-500 space-y-0.5">
-                <p>GSTIN: ${escapeHtml(p.gstin || 'Not provided')}</p>
-                <p class="truncate">Address: ${escapeHtml(p.address || '—')}</p>
+                <p>GSTIN: ${escapeHtml(p.gstin || 'Not provided')}${p.pan ? ` &middot; PAN: ${escapeHtml(p.pan)}` : ''}</p>
+                <p class="truncate">Place / Address: ${escapeHtml(p.address || '—')}</p>
               </div>
               <div class="mt-3 p-2.5 rounded-xl bg-slate-50 flex items-center justify-between">
                 <span class="text-xs text-slate-600 font-medium">${p.type === 'customer' ? 'To Receive' : 'To Pay'}</span>
@@ -1893,6 +1928,7 @@
           document.getElementById('party-type').value = p.type;
           document.getElementById('party-phone').value = p.phone;
           document.getElementById('party-gstin').value = p.gstin || '';
+          document.getElementById('party-pan').value = p.pan || (p.gstin && p.gstin.length === 15 ? p.gstin.slice(2, 12) : '');
           document.getElementById('party-balance').value = p.balance || 0;
           document.getElementById('party-address').value = p.address || '';
         } else {
@@ -1961,6 +1997,7 @@
                 <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">${escapeHtml(b.number)}</span>
+                  ${b.originalInvoiceNo ? `<span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Orig #${escapeHtml(b.originalInvoiceNo)}</span>` : ''}
                   <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${b.type === 'sale' ? 'bg-indigo-50 text-brand-600' : 'bg-slate-800 text-white'}">${escapeHtml(b.type)}</span>
                   ${statusBadge}
                   <span class="text-xs text-slate-500">${escapeHtml(b.date)}</span>
@@ -1992,10 +2029,7 @@
         document.getElementById('bill-modal-title').textContent = type === 'sale' ? 'Create New Sale Bill' : 'Create New Purchase Bill';
         document.getElementById('bill-date').value = new Date().toISOString().slice(0, 10);
 
-        const startNum = parseInt(state.settings.invStart, 10) || 966;
-        const nextNum = startNum + state.bills.length;
-        const prefix = type === 'sale' ? (state.settings.invPrefix ?? '2026-27/') : 'PUR-';
-        document.getElementById('bill-number').value = prefix + nextNum;
+        syncManualBillTypeFields(type);
 
         const partySelect = document.getElementById('bill-party');
         if (!state.parties.length) {
@@ -2829,7 +2863,183 @@
         `;
       }
 
-      function openPrintInvoice(billId, overrideLayout) {
+      function buildPurchaseBillHtml(bill, s) {
+        const due = Math.max(0, bill.grandTotal - bill.paid);
+        const totalQty = bill.items.reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+        const partyObj = state.parties.find(p => p.id === bill.partyId) || {};
+        const supAddress = bill.placeOfSupply || partyObj.address || '—';
+        const supGstin = bill.partyGstin || partyObj.gstin || '—';
+        const supPan = bill.partyPan || partyObj.pan || (supGstin.length === 15 ? supGstin.slice(2, 12) : '—');
+        const supPhone = bill.partyPhone || partyObj.phone || '—';
+        const words = numberToWordsINR(bill.grandTotal);
+        const taxRowsRight = s.taxMode === 'igst'
+          ? `<div class="flex justify-between py-0.5"><span>IGST</span><span>${formatCurrency(bill.gstTotal)}</span></div>`
+          : `<div class="flex justify-between py-0.5"><span>CGST</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div>
+             <div class="flex justify-between py-0.5"><span>SGST</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div>`;
+
+        return `
+          <div class="bg-white text-slate-900 text-[11px] leading-relaxed p-2 sm:p-4 max-w-[740px] mx-auto space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b-2 border-slate-800 pb-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider mb-1.5">PURCHASE BILL (APP RECORD)</span>
+                <h2 class="text-base font-extrabold text-slate-900 uppercase">${escapeHtml(bill.partyName)}</h2>
+                <p class="text-[11px] text-slate-600">Supplier Place / Address: ${escapeHtml(supAddress)}</p>
+                <p class="text-[11px] text-slate-700"><span class="font-bold">Supplier GSTIN:</span> ${escapeHtml(supGstin)} &nbsp; <span class="font-bold">PAN:</span> ${escapeHtml(supPan)}</p>
+                <p class="text-[11px] text-slate-700"><span class="font-bold">Phone:</span> ${escapeHtml(supPhone)}</p>
+              </div>
+              <div class="sm:text-right space-y-1 shrink-0 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                <p class="text-[10px] font-bold text-slate-500 uppercase">Purchase Bill Details</p>
+                <p class="text-xs font-extrabold text-slate-900">Purchase Invoice #: <span class="font-mono">${escapeHtml(bill.number)}</span></p>
+                ${bill.originalInvoiceNo ? `<p class="text-[11px] font-bold text-brand-600">Original Invoice #: <span class="font-mono">${escapeHtml(bill.originalInvoiceNo)}</span></p>` : ''}
+                <p class="text-[11px] font-semibold text-slate-700">Date: ${escapeHtml(bill.date)}</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
+              <div>
+                <p class="text-[10px] font-bold text-brand-600 uppercase">BILL TO (PURCHASER)</p>
+                <p class="font-extrabold text-slate-900 text-xs">${escapeHtml(s.bizName)}</p>
+                <p class="text-slate-600">${escapeHtml(s.address || '—')}</p>
+              </div>
+              <div class="sm:text-right text-[10px] text-slate-700">
+                <p><span class="font-bold">GSTIN:</span> ${escapeHtml(s.gstin || '—')}</p>
+                <p><span class="font-bold">Phone:</span> ${escapeHtml(s.phone || '—')}</p>
+              </div>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+              <table class="w-full border-collapse text-[11px] border border-slate-300">
+                <thead>
+                  <tr class="bg-slate-800 text-white font-bold text-[10px]">
+                    <th class="py-2 px-2 text-center w-10">S.NO.</th>
+                    <th class="py-2 px-2 text-left">PURCHASED ITEMS</th>
+                    <th class="py-2 px-2 text-center">HSN</th>
+                    <th class="py-2 px-2 text-center">QTY.</th>
+                    <th class="py-2 px-2 text-right">RATE</th>
+                    <th class="py-2 px-2 text-right">TAX</th>
+                    <th class="py-2 px-2 text-right">AMOUNT</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${bill.items.map((it, idx) => {
+                    const invMatch = state.items.find(x => x.id === it.itemId) || {};
+                    const hsn = it.hsn || invMatch.sku || '8205';
+                    const base = it.qty * it.rate;
+                    const tax = base * (it.gst / 100);
+                    return `
+                      <tr>
+                        <td class="py-2 px-2 text-center">${idx + 1}</td>
+                        <td class="py-2 px-2 font-semibold text-slate-900">${escapeHtml(it.name)}</td>
+                        <td class="py-2 px-2 text-center text-slate-600">${escapeHtml(hsn)}</td>
+                        <td class="py-2 px-2 text-center">${it.qty} ${escapeHtml((it.unit || 'PCS').toUpperCase())}</td>
+                        <td class="py-2 px-2 text-right">${Number(it.rate).toLocaleString('en-IN')}</td>
+                        <td class="py-2 px-2 text-right">${Number(tax.toFixed(2)).toLocaleString('en-IN')} <span class="text-[9px] text-slate-500">(${it.gst}%)</span></td>
+                        <td class="py-2 px-2 text-right font-bold text-slate-900">${Number((base + tax).toFixed(2)).toLocaleString('en-IN')}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+                <tfoot>
+                  <tr class="bg-slate-100 font-extrabold text-slate-900 border-t border-slate-300">
+                    <td class="py-2 px-2" colspan="3">TOTAL PURCHASE</td>
+                    <td class="py-2 px-2 text-center">${totalQty}</td>
+                    <td class="py-2 px-2"></td>
+                    <td class="py-2 px-2 text-right">${formatCurrency(bill.gstTotal)}</td>
+                    <td class="py-2 px-2 text-right">${formatCurrency(bill.grandTotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-[10px] space-y-1.5">
+                <p class="font-bold text-slate-800 uppercase">Amount in Words</p>
+                <p class="text-slate-700">${escapeHtml(words)}</p>
+                ${bill.notes ? `<p class="text-slate-600 pt-1"><span class="font-bold">Notes:</span> ${escapeHtml(bill.notes)}</p>` : ''}
+              </div>
+              <div class="rounded-xl border border-slate-200 p-3 text-[11px] space-y-1">
+                <div class="flex justify-between py-0.5"><span>Taxable Amount</span><span>${formatCurrency(bill.subtotal)}</span></div>
+                ${taxRowsRight}
+                <div class="flex justify-between py-1.5 border-y border-slate-800 font-extrabold text-xs text-slate-900">
+                  <span>Grand Total</span>
+                  <span>${formatCurrency(bill.grandTotal)}</span>
+                </div>
+                <div class="flex justify-between py-0.5 text-emerald-700 font-semibold"><span>Paid to Supplier</span><span>${formatCurrency(bill.paid)}</span></div>
+                ${due > 0.01 ? `<div class="flex justify-between py-0.5 text-rose-600 font-bold"><span>Balance Payable</span><span>${formatCurrency(due)}</span></div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildOriginalBillHtml(bill) {
+        const pages = Array.isArray(bill.originalPages) ? bill.originalPages : [];
+        if (!pages.length) {
+          return '<div class="p-8 text-center text-xs text-slate-500">Original scanned bill image is not attached to this bill.</div>';
+        }
+        return `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+              <div>
+                <p class="text-xs font-extrabold text-slate-900">Original Scanned Bill (${pages.length} page${pages.length > 1 ? 's' : ''})</p>
+                <p class="text-[11px] text-slate-500">${escapeHtml(bill.partyName)} &middot; #${escapeHtml(bill.number)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">ORIGINAL</span>
+            </div>
+            ${pages.map((pg, idx) => `
+              <div class="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+                <div class="px-3 py-1.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between text-[11px] font-bold text-slate-700">
+                  <span>Page ${idx + 1} of ${pages.length}</span>
+                  ${pg.name ? `<span class="font-normal text-slate-500 truncate max-w-[180px]">${escapeHtml(pg.name)}</span>` : ''}
+                </div>
+                ${pg.mimeType === 'application/pdf'
+                  ? `<div class="p-6 text-center space-y-2"><p class="text-xs font-bold text-slate-700">PDF Document Attached</p><a href="${pg.dataUrl}" download="${escapeHtml(pg.name || 'original-bill.pdf')}" class="inline-block px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">Download Original PDF</a></div>`
+                  : `<img src="${pg.dataUrl}" alt="Original Bill Page ${idx + 1}" class="w-full h-auto object-contain bg-white" />`}
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      let currentPrintViewMode = 'app';
+      function renderPrintModalView(bill, overrideLayout) {
+        const isPurchase = bill.type === 'purchase';
+        const hasOrig = Array.isArray(bill.originalPages) && bill.originalPages.length > 0;
+        const titleEl = document.getElementById('invoice-preview-title');
+        const tabsEl = document.getElementById('invoice-view-tabs');
+        const appBtn = document.getElementById('inv-tab-app-btn');
+        const origBtn = document.getElementById('inv-tab-orig-btn');
+
+        if (titleEl) {
+          titleEl.textContent = isPurchase ? 'Purchase Bill Preview' : 'Sale Invoice Preview';
+        }
+        if (tabsEl) {
+          tabsEl.classList.toggle('hidden', !hasOrig);
+        }
+        if (appBtn) {
+          appBtn.textContent = isPurchase ? 'Purchase Bill (App)' : 'Sale Invoice (App)';
+          appBtn.className = currentPrintViewMode === 'app'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-brand-600 shadow-xs transition'
+            : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+        if (origBtn) {
+          origBtn.className = currentPrintViewMode === 'original'
+            ? 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-brand-600 shadow-xs transition'
+            : 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+
+        const bodyEl = document.getElementById('invoice-print-body');
+        if (currentPrintViewMode === 'original' && hasOrig) {
+          bodyEl.innerHTML = buildOriginalBillHtml(bill);
+        } else if (isPurchase) {
+          bodyEl.innerHTML = buildPurchaseBillHtml(bill, state.settings);
+        } else {
+          const layout = overrideLayout || state.settings.invoiceLayout || 'classic';
+          bodyEl.innerHTML = buildInvoiceHtml(bill, state.settings, layout);
+        }
+      }
+
+      function openPrintInvoice(billId, overrideLayout, initialMode) {
         const rawBill = state.bills.find(b => String(b.id) === String(billId));
         if (!rawBill) {
           showToast('Invoice not found.', 'error');
@@ -2848,10 +3058,21 @@
           partyName: rawBill.partyName || 'Customer'
         };
         currentPrintBillId = bill.id;
-        const layout = overrideLayout || state.settings.invoiceLayout || 'classic';
-        document.getElementById('invoice-print-body').innerHTML = buildInvoiceHtml(bill, state.settings, layout);
+        currentPrintViewMode = initialMode || 'app';
+        renderPrintModalView(bill, overrideLayout);
         openModal('invoice-print-modal');
       }
+
+      document.getElementById('inv-tab-app-btn').addEventListener('click', () => {
+        currentPrintViewMode = 'app';
+        const bill = state.bills.find(b => String(b.id) === String(currentPrintBillId));
+        if (bill) renderPrintModalView(bill);
+      });
+      document.getElementById('inv-tab-orig-btn').addEventListener('click', () => {
+        currentPrintViewMode = 'original';
+        const bill = state.bills.find(b => String(b.id) === String(currentPrintBillId));
+        if (bill) renderPrintModalView(bill);
+      });
 
       // WHATSAPP SHARING
       function shareBillWhatsApp(billId) {
@@ -2939,6 +3160,10 @@
         const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let partyName = '';
         let invoiceNo = '';
+        let partyGstin = '';
+        let partyPan = '';
+        let partyPhone = '';
+        let placeOfSupply = '';
         const extracted = [];
 
         lines.forEach((line, idx) => {
@@ -2951,6 +3176,22 @@
           if (invMatch && !invoiceNo) {
             invoiceNo = invMatch[1].trim();
             return;
+          }
+          const gstMatch = line.match(/\b(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])\b/i);
+          if (gstMatch && !partyGstin) {
+            partyGstin = gstMatch[1].toUpperCase();
+          }
+          const panMatch = line.match(/(?:PAN\s*(?:No|Number|#)?\s*[:\-.]?\s*)?\b([A-Z]{5}\d{4}[A-Z])\b/i);
+          if (panMatch && !partyPan && !/GSTIN/i.test(line)) {
+            partyPan = panMatch[1].toUpperCase();
+          }
+          const phMatch = line.match(/(?:Mob|Mobile|Phone|Ph|Tel|Contact)\s*[:\-.]?\s*(?:\+?91[\s\-]?)?([6-9]\d{9})\b/i);
+          if (phMatch && !partyPhone) {
+            partyPhone = phMatch[1];
+          }
+          const posMatch = line.match(/(?:Place\s*of\s*Supply|POS)\s*[:\-.]?\s*([A-Za-z0-9\s\(\),-]{2,40})/i);
+          if (posMatch && !placeOfSupply) {
+            placeOfSupply = posMatch[1].trim();
           }
 
           // Skip header/total/summary lines
@@ -2993,28 +3234,88 @@
           partyName = lines[0].slice(0, 50);
         }
 
-        return { partyName, invoiceNo, extracted };
+        if (!partyPan && partyGstin.length === 15) partyPan = partyGstin.slice(2, 12);
+        return { partyName, invoiceNo, partyGstin, partyPan, partyPhone, placeOfSupply, extracted };
+      }
+
+      function getNextAppPurchaseNo() {
+        const prefix = (state.settings && state.settings.purPrefix !== undefined && state.settings.purPrefix !== '')
+          ? state.settings.purPrefix
+          : 'PUR/2026-27/';
+        const startNum = parseInt(state.settings && state.settings.purStart, 10) || 1;
+        const savedNext = parseInt(state.settings && state.settings.purNextSerial, 10) || startNum;
+        let maxFound = 0;
+        (state.bills || []).forEach(b => {
+          if (b.type === 'purchase' && typeof b.number === 'string' && b.number.startsWith(prefix)) {
+            const tail = parseInt(b.number.slice(prefix.length), 10);
+            if (!isNaN(tail) && tail > maxFound) maxFound = tail;
+          }
+        });
+        const nextSerial = Math.max(startNum, savedNext, maxFound + 1);
+        return prefix + nextSerial;
+      }
+
+      function bumpPurchaseSerialIfNeeded(usedNumber) {
+        const prefix = (state.settings && state.settings.purPrefix !== undefined && state.settings.purPrefix !== '')
+          ? state.settings.purPrefix
+          : 'PUR/2026-27/';
+        const startNum = parseInt(state.settings && state.settings.purStart, 10) || 1;
+        let nextVal = Math.max(startNum, parseInt(state.settings && state.settings.purNextSerial, 10) || startNum);
+        if (typeof usedNumber === 'string' && usedNumber.startsWith(prefix)) {
+          const tail = parseInt(usedNumber.slice(prefix.length), 10);
+          if (!isNaN(tail) && tail >= nextVal) {
+            nextVal = tail + 1;
+          }
+        } else {
+          nextVal += 1;
+        }
+        state.settings.purNextSerial = nextVal;
+      }
+
+      function formatShortDateDisplay(iso) {
+        if (!iso) return 'Today';
+        const d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       }
 
       function syncWorkbenchHeaderAndParty() {
         const bType = document.getElementById('scan-bill-type')?.value || 'purchase';
+        const isPurchase = bType === 'purchase';
         const invNo = document.getElementById('scan-invoice-no')?.value || '—';
+        const origNo = document.getElementById('scan-orig-invoice-no')?.value || '—';
         const invDate = document.getElementById('scan-invoice-date')?.value || new Date().toISOString().slice(0, 10);
         const partyName = (document.getElementById('scan-party-name')?.value || '').trim();
         const matchParty = state.parties.find(p => p.name.toLowerCase() === partyName.toLowerCase());
 
+        const pageHead = document.getElementById('wb-page-heading');
+        if (pageHead) pageHead.textContent = isPurchase ? 'Create Purchase' : 'Create Invoice';
+        const ctaBtn = document.getElementById('scan-save-bill-btn');
+        if (ctaBtn) ctaBtn.textContent = isPurchase ? 'Create Purchase' : 'Create Invoice';
         const typeLbl = document.getElementById('wb-type-label');
-        if (typeLbl) typeLbl.textContent = bType === 'sale' ? 'Sales Invoice #' : 'Purchase Invoice #';
+        if (typeLbl) typeLbl.textContent = isPurchase ? 'Purchase Invoice #' : 'Sales Invoice #';
         const invNoDisp = document.getElementById('wb-inv-no-display');
         if (invNoDisp) invNoDisp.textContent = invNo;
+        const origRow = document.getElementById('wb-orig-inv-row');
+        if (origRow) origRow.classList.toggle('hidden', !isPurchase);
+        const origEditWrap = document.getElementById('wb-orig-inv-edit-wrap');
+        if (origEditWrap) origEditWrap.classList.toggle('hidden', !isPurchase);
+        const origDisp = document.getElementById('wb-orig-inv-display');
+        if (origDisp) origDisp.textContent = origNo || '—';
         const invDateDisp = document.getElementById('wb-inv-date-display');
-        if (invDateDisp) invDateDisp.textContent = invDate;
-        const gstEl = document.getElementById('wb-party-gst');
-        if (gstEl) gstEl.textContent = (matchParty && matchParty.gstin) || '--';
-        const phEl = document.getElementById('wb-party-phone');
-        if (phEl) phEl.textContent = (matchParty && matchParty.phone) || '--';
-        const posEl = document.getElementById('wb-party-pos');
-        if (posEl) posEl.textContent = (matchParty && matchParty.address) || 'Gujarat';
+        if (invDateDisp) invDateDisp.textContent = formatShortDateDisplay(invDate);
+        const gstEl = document.getElementById('scan-party-gst');
+        const phEl = document.getElementById('scan-party-phone');
+        const panEl = document.getElementById('scan-party-pan');
+        const posEl = document.getElementById('scan-party-pos');
+        if (matchParty) {
+          if (gstEl && !gstEl.value.trim() && matchParty.gstin) gstEl.value = matchParty.gstin;
+          if (phEl && !phEl.value.trim() && matchParty.phone) phEl.value = matchParty.phone;
+          if (panEl && !panEl.value.trim()) {
+            panEl.value = matchParty.pan || (matchParty.gstin && matchParty.gstin.length === 15 ? matchParty.gstin.slice(2, 12) : '');
+          }
+          if (posEl && !posEl.value.trim() && matchParty.address) posEl.value = matchParty.address;
+        }
       }
 
       function recalcWorkbenchTotals() {
@@ -3052,6 +3353,55 @@
         if (grandEl) grandEl.textContent = formatCurrency(finalTotal);
       }
 
+      function normItemStr(str) {
+        return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      }
+      function findMatchingInventoryItem(si) {
+        if (!si) return null;
+        if (si.matchedItemId) {
+          const byId = state.items.find(i => i.id === si.matchedItemId);
+          if (byId) return byId;
+        }
+        const nName = normItemStr(si.name);
+        if (!nName) return null;
+
+        const exact = state.items.find(i => normItemStr(i.name) === nName);
+        if (exact) return exact;
+
+        const siHsn = String(si.hsn || '').trim().toLowerCase();
+        if (siHsn) {
+          const skuMatches = state.items.filter(i => i.sku && i.sku.trim().toLowerCase() === siHsn);
+          if (skuMatches.length === 1 && !/^\d{4,8}$/.test(siHsn)) return skuMatches[0];
+        }
+
+        const tokensA = nName.split(' ').filter(Boolean);
+        const numsA = tokensA.filter(t => /\d/.test(t)).sort().join('|');
+        let best = null;
+        let bestScore = 0;
+        for (const inv of state.items) {
+          const nInv = normItemStr(inv.name);
+          if (!nInv) continue;
+          const tokensB = nInv.split(' ').filter(Boolean);
+          const numsB = tokensB.filter(t => /\d/.test(t)).sort().join('|');
+          if (numsA && numsB && numsA !== numsB) continue;
+
+          if ((nInv.includes(nName) || nName.includes(nInv)) && Math.min(nInv.length, nName.length) >= 6) {
+            return inv;
+          }
+          const setA = new Set(tokensA);
+          const setB = new Set(tokensB);
+          let inter = 0;
+          setA.forEach(t => { if (setB.has(t)) inter++; });
+          const union = new Set([...setA, ...setB]).size;
+          const jaccard = union ? inter / union : 0;
+          if (jaccard >= 0.7 && jaccard > bestScore) {
+            bestScore = jaccard;
+            best = inv;
+          }
+        }
+        return best;
+      }
+
       function renderScannedItems() {
         syncWorkbenchHeaderAndParty();
         const list = document.getElementById('scan-items-list');
@@ -3071,7 +3421,9 @@
           const gstPct = Number(it.gst) || 0;
           const taxAmt = base * (gstPct / 100);
           const lineTotal = base + taxAmt;
-          const existsInInv = state.items.some(inv => inv.name.toLowerCase() === String(it.name || '').toLowerCase());
+          const matchedInv = findMatchingInventoryItem(it);
+          if (matchedInv && !it.matchedItemId) it.matchedItemId = matchedInv.id;
+          const existsInInv = !!matchedInv;
           const unitLabel = (it.unit || 'PCS').toUpperCase();
 
           return `
@@ -3080,7 +3432,9 @@
                 <div class="min-w-0 flex-1 space-y-1.5">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <p class="text-xs font-extrabold uppercase text-slate-900 leading-snug">${escapeHtml(it.name)}</p>
-                    ${existsInInv ? '' : '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold uppercase tracking-wider">NEW</span>'}
+                    ${existsInInv
+                      ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-brand-600 text-[9px] font-extrabold uppercase tracking-wider" title="Matched to ${escapeHtml(matchedInv.name)}">EXISTING</span>`
+                      : '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold uppercase tracking-wider">NEW</span>'}
                   </div>
                   <div class="grid grid-cols-12 text-[11px] text-slate-500 gap-y-0.5 max-w-xs">
                     <span class="col-span-5">HSN Code</span>
@@ -3317,7 +3671,7 @@
                         <td class="p-2 border border-slate-300 font-medium text-slate-900">${escapeHtml(b.partyName)}</td>
                         <td class="p-2 border border-slate-300 text-center">${escapeHtml(stateCode)}</td>
                         <td class="p-2 border border-slate-300">Gujarat</td>
-                        <td class="p-2 border border-slate-300 font-mono text-brand-600 font-semibold">${escapeHtml(b.number)}</td>
+                        <td class="p-2 border border-slate-300 font-mono text-brand-600 font-semibold">${escapeHtml((!isSale && b.originalInvoiceNo) ? b.originalInvoiceNo : b.number)}</td>
                         <td class="p-2 border border-slate-300">${escapeHtml(b.date)}</td>
                         <td class="p-2 border border-slate-300 text-right font-semibold">${b.grandTotal.toFixed(1)}</td>
                         <td class="p-2 border border-slate-300 text-right">${taxPct}</td>
@@ -3621,6 +3975,8 @@
         document.getElementById('set-biz-pan').value = s.pan || '';
         document.getElementById('set-inv-prefix').value = s.invPrefix ?? '2026-27/';
         document.getElementById('set-inv-start').value = s.invStart ?? 966;
+        if (document.getElementById('set-pur-prefix')) document.getElementById('set-pur-prefix').value = s.purPrefix ?? 'PUR/2026-27/';
+        if (document.getElementById('set-pur-start')) document.getElementById('set-pur-start').value = s.purStart ?? 1;
         document.getElementById('set-bank-holder').value = s.bankHolder || '';
         document.getElementById('set-bank-name').value = s.bankName || '';
         document.getElementById('set-bank-acc').value = s.bankAcc || '';
@@ -3767,6 +4123,7 @@
           type: document.getElementById('party-type').value,
           phone: document.getElementById('party-phone').value.trim(),
           gstin: document.getElementById('party-gstin').value.trim().toUpperCase(),
+          pan: document.getElementById('party-pan').value.trim().toUpperCase(),
           balance: parseFloat(document.getElementById('party-balance').value) || 0,
           address: document.getElementById('party-address').value.trim()
         };
@@ -3810,10 +4167,33 @@
         }
       });
 
+      function syncManualBillTypeFields(type) {
+        const isPurchase = type === 'purchase';
+        document.getElementById('bill-modal-title').textContent = isPurchase ? 'Create New Purchase Bill' : 'Create New Sale Bill';
+        const lbl = document.getElementById('bill-number-label');
+        if (lbl) lbl.textContent = isPurchase ? 'Purchase Invoice # (App)' : 'Sales Invoice #';
+        const origWrap = document.getElementById('bill-orig-number-wrap');
+        const notesWrap = document.getElementById('bill-notes-wrap');
+        if (origWrap) origWrap.classList.toggle('hidden', !isPurchase);
+        if (notesWrap) {
+          notesWrap.classList.toggle('sm:col-span-2', !isPurchase);
+          notesWrap.classList.toggle('sm:col-span-1', isPurchase);
+        }
+        if (isPurchase) {
+          document.getElementById('bill-number').value = getNextAppPurchaseNo();
+        } else {
+          const startNum = parseInt(state.settings.invStart, 10) || 966;
+          const saleCount = state.bills.filter(b => b.type === 'sale').length;
+          const prefix = state.settings.invPrefix ?? '2026-27/';
+          document.getElementById('bill-number').value = prefix + (startNum + saleCount);
+          const origInp = document.getElementById('bill-orig-number');
+          if (origInp) origInp.value = '';
+        }
+      }
+
       // Bill Modal Dynamics
       document.getElementById('bill-type').addEventListener('change', () => {
-        const type = document.getElementById('bill-type').value;
-        document.getElementById('bill-modal-title').textContent = type === 'sale' ? 'Create New Sale Bill' : 'Create New Purchase Bill';
+        syncManualBillTypeFields(document.getElementById('bill-type').value);
       });
       document.getElementById('bill-open-picker-btn').addEventListener('click', () => {
         document.getElementById('picker-search-input').value = '';
@@ -3946,6 +4326,7 @@
           id: 'bil_' + Date.now(),
           type: billType,
           number: document.getElementById('bill-number').value.trim(),
+          originalInvoiceNo: billType === 'purchase' ? (document.getElementById('bill-orig-number')?.value || '').trim() : '',
           date: document.getElementById('bill-date').value,
           partyId: party.id,
           partyName: party.name,
@@ -3959,6 +4340,7 @@
         };
 
         state.bills.unshift(newBill);
+        if (billType === 'purchase') bumpPurchaseSerialIfNeeded(newBill.number);
         saveState();
         renderAll();
         showToast(`${billType === 'sale' ? 'Sale invoice' : 'Purchase bill'} ${newBill.number} saved!`);
@@ -4649,7 +5031,13 @@
           activeIncompleteScanId = sc.id;
           document.getElementById('scan-bill-type').value = sc.type || 'purchase';
           document.getElementById('scan-party-name').value = sc.partyName || '';
+          document.getElementById('scan-party-gst').value = sc.partyGstin || '';
+          document.getElementById('scan-party-pan').value = sc.partyPan || '';
+          document.getElementById('scan-party-phone').value = sc.partyPhone || '';
+          document.getElementById('scan-party-pos').value = sc.placeOfSupply || '';
           document.getElementById('scan-invoice-no').value = sc.invoiceNo || '';
+          if (document.getElementById('scan-orig-invoice-no')) document.getElementById('scan-orig-invoice-no').value = sc.originalInvoiceNo || '';
+          lastScannedOriginalPages = Array.isArray(sc.originalPages) ? sc.originalPages.slice() : [];
           scannedItems = (sc.items || []).map(x => ({ ...x }));
           renderScannedItems();
           document.getElementById('scanner-workbench').classList.remove('hidden');
@@ -4762,6 +5150,33 @@
         });
       }
 
+      let lastScannedOriginalPages = [];
+      function compressImageDataUrl(dataUrl, maxDim, quality) {
+        return new Promise(resolve => {
+          if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+            resolve(dataUrl);
+            return;
+          }
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        });
+      }
+
       async function runGeminiBillScan(pages, chosenTxType) {
         const badge = document.getElementById('scanner-status-badge');
         const animLine = document.getElementById('scanner-anim-line');
@@ -4772,16 +5187,27 @@
           throw new Error('INVALID_KEY');
         }
 
+        // Prepare crisp high-res images for AI + compact copies for Original Bill storage
+        const aiPages = await Promise.all(pages.map(async p => (
+          p.mimeType === 'application/pdf' ? p : { ...p, dataUrl: await compressImageDataUrl(p.dataUrl, 1600, 0.88), mimeType: 'image/jpeg' }
+        )));
+        lastScannedOriginalPages = await Promise.all(pages.slice(0, 3).map(async p => (
+          p.mimeType === 'application/pdf' ? p : { name: p.name, mimeType: 'image/jpeg', dataUrl: await compressImageDataUrl(p.dataUrl, 900, 0.68) }
+        )));
+
         const prompt =
-          `You are an expert Indian GST invoice parser for Nobal Tools. You are given ${pages.length} page(s) of the SAME ${chosenTxType === 'sale' ? 'SALES' : 'PURCHASE'} invoice. ` +
+          `You are a deterministic, high-precision Indian GST invoice parser for Nobal Tools. You are given ${aiPages.length} page(s) of the SAME ${chosenTxType === 'sale' ? 'SALES' : 'PURCHASE'} invoice. ` +
           'Combine all pages and extract into STRICT JSON ONLY (no markdown fences, no commentary) with this exact schema: ' +
-          '{"billType":"purchase"|"sale","partyName":string,"invoiceNo":string,"invoiceDate":"YYYY-MM-DD","items":[{"name":string,"hsn":string,"qty":number,"unit":string,"rate":number,"gst":number}]}. ' +
-          'Rules: (1) If the buyer/bill-to is Nobal Tools / Nobel Tools, set billType="purchase" and partyName to the SELLER/SUPPLIER name at the top. ' +
-          '(2) Extract EVERY line item across ALL pages accurately without duplicating. (3) "rate" must be the per-unit taxable rate (excluding GST); "gst" must be total GST % (e.g. 18 if CGST 9% + SGST 9%).';
+          '{"billType":"purchase"|"sale","partyName":string,"partyGstin":string,"partyPan":string,"partyPhone":string,"placeOfSupply":string,"invoiceNo":string,"invoiceDate":"YYYY-MM-DD","billGrandTotal":number,"items":[{"name":string,"hsn":string,"qty":number,"unit":string,"rate":number,"gst":number,"lineAmount":number}]}. ' +
+          'STRICT RULES: ' +
+          '(1) If the buyer/bill-to is Nobal Tools / Nobel Tools, set billType="purchase" and extract partyName, partyGstin, partyPan, partyPhone from the SELLER/SUPPLIER at the top (otherwise from the BUYER/BILL TO party). Extract placeOfSupply (e.g. "Gujarat"). ' +
+          '(2) Extract EVERY line item across ALL pages in exact row order without duplicating or skipping. ' +
+          '(3) CRITICAL PRICE RULE: "rate" MUST be the per-unit TAXABLE PRICE (excluding GST) from the Rate/Price column (never List Price/MRP when a discounted Rate/Price exists). "lineAmount" MUST be the exact printed rightmost Amount/Total number for that row. "billGrandTotal" MUST be the final printed Grand Total at the bottom of the bill. ' +
+          '(4) "gst" MUST be the total GST % for the row (e.g. CGST 9% + SGST 9% = 18). Double-check every digit carefully.';
 
         let rawOut = '';
         if (geminiKey.startsWith('gsk_')) {
-          const imgPages = pages.filter(p => p.mimeType !== 'application/pdf');
+          const imgPages = aiPages.filter(p => p.mimeType !== 'application/pdf');
           if (!imgPages.length) {
             throw new Error('Groq Vision scans bill photos (JPG/PNG). Please upload a bill photo or take a camera picture.');
           }
@@ -4798,7 +5224,8 @@
             },
             body: JSON.stringify({
               model: 'qwen/qwen3.8-27b',
-              temperature: 0.1,
+              temperature: 0,
+              seed: 42,
               response_format: { type: 'json_object' },
               messages: [{ role: 'user', content: contentParts }]
             })
@@ -4814,14 +5241,14 @@
           badge.textContent = `Scanning ${pages.length} page(s) with Gemini AI...`;
           const parts = [
             { text: prompt },
-            ...pages.map(p => ({ inlineData: { mimeType: p.mimeType, data: p.dataUrl.split(',')[1] } }))
+            ...aiPages.map(p => ({ inlineData: { mimeType: p.mimeType, data: p.dataUrl.split(',')[1] } }))
           ];
           const gRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
             body: JSON.stringify({
               contents: [{ parts }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+              generationConfig: { responseMimeType: 'application/json', temperature: 0 }
             })
           });
           if (!gRes.ok) {
@@ -4839,17 +5266,62 @@
         animLine.classList.add('hidden');
         const bType = chosenTxType || (parsed.billType === 'sale' ? 'sale' : 'purchase');
         document.getElementById('scan-bill-type').value = bType;
+        const extGstin = String(parsed.partyGstin || '').trim().toUpperCase();
+        const extPan = String(parsed.partyPan || '').trim().toUpperCase() || (extGstin.length === 15 ? extGstin.slice(2, 12) : '');
+        const extPhone = String(parsed.partyPhone || '').trim();
+        const extPos = String(parsed.placeOfSupply || '').trim();
+        const origInvNo = String(parsed.invoiceNo || '').trim();
+        const appInvNo = bType === 'purchase'
+          ? getNextAppPurchaseNo()
+          : (origInvNo || ((state.settings.invPrefix ?? '2026-27/') + ((parseInt(state.settings.invStart, 10) || 966) + state.bills.length)));
+
         document.getElementById('scan-party-name').value = parsed.partyName || 'Supplier';
-        document.getElementById('scan-invoice-no').value = parsed.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
+        document.getElementById('scan-party-gst').value = extGstin;
+        document.getElementById('scan-party-pan').value = extPan;
+        document.getElementById('scan-party-phone').value = extPhone;
+        document.getElementById('scan-party-pos').value = extPos;
+        document.getElementById('scan-invoice-no').value = appInvNo;
+        if (document.getElementById('scan-orig-invoice-no')) document.getElementById('scan-orig-invoice-no').value = origInvNo;
         if (document.getElementById('scan-invoice-date')) document.getElementById('scan-invoice-date').value = parsed.invoiceDate || new Date().toISOString().slice(0, 10);
-        scannedItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
+
+        const rawItems = (Array.isArray(parsed.items) ? parsed.items : []).map(it => ({
           name: String(it.name || 'Item').trim(),
           hsn: String(it.hsn || '').trim(),
           qty: parseFloat(it.qty) || 1,
           unit: String(it.unit || 'Pcs').trim(),
           rate: parseFloat(it.rate) || 0,
-          gst: parseFloat(it.gst) || (state.settings.defaultGst ?? 18)
+          gst: (it.gst !== undefined && it.gst !== null && it.gst !== '') ? parseFloat(it.gst) : (state.settings.defaultGst ?? 18),
+          lineAmount: parseFloat(it.lineAmount) || 0
         }));
+
+        // Deterministic math reconciler: align rate with printed lineAmount & billGrandTotal on 1st scan
+        const billGT = parseFloat(parsed.billGrandTotal) || 0;
+        const sumLineAmt = rawItems.reduce((s, it) => s + it.lineAmount, 0);
+        const sumLineAmtPlusTax = rawItems.reduce((s, it) => s + it.lineAmount * (1 + (it.gst || 0) / 100), 0);
+        const lineAmtIsInclusive = billGT > 0 && sumLineAmt > 0 && Math.abs(sumLineAmt - billGT) <= Math.abs(sumLineAmtPlusTax - billGT);
+
+        scannedItems = rawItems.map(it => {
+          let rate = it.rate;
+          const qty = it.qty > 0 ? it.qty : 1;
+          const mult = 1 + (it.gst || 0) / 100;
+          if (it.lineAmount > 0) {
+            const calcInc = qty * rate * mult;
+            const calcExc = qty * rate;
+            const tol = Math.max(2, it.lineAmount * 0.015);
+            if (lineAmtIsInclusive) {
+              if (Math.abs(calcInc - it.lineAmount) > tol) {
+                rate = Number((it.lineAmount / (qty * mult)).toFixed(2));
+              }
+            } else {
+              if (Math.abs(calcExc - it.lineAmount) > tol && Math.abs(calcInc - it.lineAmount) > tol) {
+                rate = Number((it.lineAmount / qty).toFixed(2));
+              } else if (Math.abs(calcInc - it.lineAmount) <= tol && Math.abs(calcExc - it.lineAmount) > tol) {
+                // Already matches tax-inclusive lineAmount
+              }
+            }
+          }
+          return { name: it.name, hsn: it.hsn, qty, unit: it.unit, rate, gst: it.gst };
+        });
         document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
         renderScannedItems();
         badge.textContent = `AI Extracted: ${scannedItems.length} item(s)`;
@@ -4864,9 +5336,15 @@
           billId: null,
           type: bType,
           partyName: document.getElementById('scan-party-name').value,
+          partyGstin: extGstin,
+          partyPan: extPan,
+          partyPhone: extPhone,
+          placeOfSupply: extPos,
           invoiceNo: document.getElementById('scan-invoice-no').value,
+          originalInvoiceNo: origInvNo,
           date: parsed.invoiceDate || new Date().toISOString().slice(0, 10),
           items: scannedItems.map(x => ({ ...x })),
+          originalPages: lastScannedOriginalPages.slice(),
           grandTotal: estTotal,
           status: 'incomplete'
         });
@@ -5013,6 +5491,10 @@
           animLine.classList.add('hidden');
           const res = parseBillText(raw);
           document.getElementById('scan-party-name').value = res.partyName || 'Walk-in / Supplier';
+          document.getElementById('scan-party-gst').value = res.partyGstin || '';
+          document.getElementById('scan-party-pan').value = res.partyPan || '';
+          document.getElementById('scan-party-phone').value = res.partyPhone || '';
+          document.getElementById('scan-party-pos').value = res.placeOfSupply || '';
           document.getElementById('scan-invoice-no').value = res.invoiceNo || ('SCAN-' + Math.floor(1000 + Math.random() * 9000));
           scannedItems = res.extracted;
           renderScannedItems();
@@ -5040,7 +5522,7 @@
         panel.classList.toggle('hidden', !isHidden);
         document.getElementById('wb-edit-header-btn').textContent = isHidden ? 'DONE' : 'EDIT';
       });
-      ['scan-bill-type', 'scan-invoice-no', 'scan-invoice-date', 'scan-party-name'].forEach(id => {
+      ['scan-bill-type', 'scan-invoice-no', 'scan-orig-invoice-no', 'scan-invoice-date', 'scan-party-name'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.addEventListener('input', syncWorkbenchHeaderAndParty);
         if (el) el.addEventListener('change', syncWorkbenchHeaderAndParty);
@@ -5053,6 +5535,13 @@
         }
         openFilterPicker('Select Party', opts, document.getElementById('scan-party-name').value, val => {
           document.getElementById('scan-party-name').value = val;
+          const p = state.parties.find(x => x.name === val);
+          if (p) {
+            document.getElementById('scan-party-gst').value = p.gstin || '';
+            document.getElementById('scan-party-phone').value = p.phone || '';
+            document.getElementById('scan-party-pan').value = p.pan || (p.gstin && p.gstin.length === 15 ? p.gstin.slice(2, 12) : '');
+            document.getElementById('scan-party-pos').value = p.address || '';
+          }
           syncWorkbenchHeaderAndParty();
         });
       });
@@ -5109,6 +5598,7 @@
           openFilterPicker('Replace with Existing Item', opts, '', itemId => {
             const inv = state.items.find(i => i.id === itemId);
             if (inv && scannedItems[idx]) {
+              scannedItems[idx].matchedItemId = inv.id;
               scannedItems[idx].name = inv.name;
               scannedItems[idx].hsn = inv.sku || scannedItems[idx].hsn || '';
               scannedItems[idx].unit = inv.unit || 'Pcs';
@@ -5129,7 +5619,12 @@
         if (!scannedItems.length) return;
         const billType = document.getElementById('scan-bill-type').value || 'purchase';
         const partyName = document.getElementById('scan-party-name').value.trim() || 'Scanned Supplier';
-        const invNo = document.getElementById('scan-invoice-no').value.trim() || ('SCAN-' + Date.now());
+        const partyGstin = (document.getElementById('scan-party-gst')?.value || '').trim().toUpperCase();
+        const partyPan = (document.getElementById('scan-party-pan')?.value || '').trim().toUpperCase() || (partyGstin.length === 15 ? partyGstin.slice(2, 12) : '');
+        const partyPhone = (document.getElementById('scan-party-phone')?.value || '').trim();
+        const placeOfSupply = (document.getElementById('scan-party-pos')?.value || '').trim();
+        const invNo = document.getElementById('scan-invoice-no').value.trim() || (billType === 'purchase' ? getNextAppPurchaseNo() : ('SCAN-' + Date.now()));
+        const origInvNo = (document.getElementById('scan-orig-invoice-no')?.value || '').trim();
 
         let party = state.parties.find(p => p.name.toLowerCase() === partyName.toLowerCase());
         if (!party) {
@@ -5137,18 +5632,24 @@
             id: 'prt_' + Date.now(),
             name: partyName,
             type: billType === 'purchase' ? 'supplier' : 'customer',
-            phone: '',
-            gstin: '',
-            address: '',
+            phone: partyPhone,
+            gstin: partyGstin,
+            pan: partyPan,
+            address: placeOfSupply,
             balance: 0
           };
           state.parties.unshift(party);
+        } else {
+          if (!party.gstin && partyGstin) party.gstin = partyGstin;
+          if (!party.pan && partyPan) party.pan = partyPan;
+          if (!party.phone && partyPhone) party.phone = partyPhone;
+          if (!party.address && placeOfSupply) party.address = placeOfSupply;
         }
 
         let sub = 0;
         let gstTotal = 0;
         const billItems = scannedItems.map((si, idx) => {
-          let invItem = state.items.find(i => i.name.toLowerCase() === si.name.toLowerCase());
+          let invItem = findMatchingInventoryItem(si);
           if (!invItem) {
             invItem = {
               id: 'itm_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 999),
@@ -5176,10 +5677,15 @@
           id: 'bil_' + Date.now(),
           type: billType,
           number: invNo,
-          date: new Date().toISOString().slice(0, 10),
+          originalInvoiceNo: origInvNo,
+          date: (document.getElementById('scan-invoice-date')?.value || new Date().toISOString().slice(0, 10)),
           partyId: party.id,
           partyName: party.name,
-          partyPhone: party.phone,
+          partyPhone: partyPhone || party.phone,
+          partyGstin: partyGstin || party.gstin || '',
+          partyPan: partyPan || party.pan || '',
+          placeOfSupply: placeOfSupply || party.address || '',
+          originalPages: lastScannedOriginalPages.slice(),
           items: billItems,
           subtotal: sub,
           gstTotal,
@@ -5187,7 +5693,9 @@
           paid: grandTotal,
           notes: 'Auto-added via AI Bill Scanner'
         };
+        lastScannedOriginalPages = [];
         state.bills.unshift(newBill);
+        if (billType === 'purchase') bumpPurchaseSerialIfNeeded(newBill.number);
         ensureScanHistory();
         if (activeIncompleteScanId) {
           const existingSc = state.scanHistory.find(x => x.id === activeIncompleteScanId);
@@ -5458,6 +5966,8 @@
           pan: document.getElementById('set-biz-pan').value.trim().toUpperCase(),
           invPrefix: document.getElementById('set-inv-prefix').value.trim(),
           invStart: parseInt(document.getElementById('set-inv-start').value, 10) || 966,
+          purPrefix: (document.getElementById('set-pur-prefix')?.value || 'PUR/2026-27/').trim(),
+          purStart: parseInt(document.getElementById('set-pur-start')?.value, 10) || 1,
           bankHolder: document.getElementById('set-bank-holder').value.trim(),
           bankName: document.getElementById('set-bank-name').value.trim(),
           bankAcc: document.getElementById('set-bank-acc').value.trim(),
@@ -5868,7 +6378,16 @@
           setAppwriteBadge('Syncing...', true);
           const headers = awHeaders(cfg);
           const docUrl = `${cfg.endpoint}/databases/${cfg.dbId}/collections/${cfg.collectionId}/documents/${cfg.docId}`;
-          const payloadObj = { payload: JSON.stringify(state), updatedAt: new Date().toISOString() };
+          let serializedState = JSON.stringify(state);
+          if (serializedState.length > 920000) {
+            const slimState = {
+              ...state,
+              bills: (state.bills || []).map(b => { const { originalPages, ...rest } = b; return rest; }),
+              scanHistory: (state.scanHistory || []).map(sc => { const { originalPages, ...rest } = sc; return rest; })
+            };
+            serializedState = JSON.stringify(slimState);
+          }
+          const payloadObj = { payload: serializedState, updatedAt: new Date().toISOString() };
 
           let res = await fetch(docUrl, {
             method: 'PATCH',
