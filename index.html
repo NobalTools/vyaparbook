@@ -2472,8 +2472,9 @@
                   </div>
                   <div class="p-2.5 flex items-center justify-between text-[10px]">
                     <div class="border border-dashed border-rose-400 px-2.5 py-1 text-center">
-                      <p class="font-bold text-slate-700">Invoice No.</p>
+                      <p class="font-bold text-slate-700">${bill.type === 'purchase' ? 'Purchase Inv #' : 'Invoice No.'}</p>
                       <p class="font-mono font-bold text-slate-900">${escapeHtml(bill.number)}</p>
+                      ${bill.originalInvoiceNo ? `<p class="text-[9px] font-bold text-brand-600 mt-0.5">Orig: ${escapeHtml(bill.originalInvoiceNo)}</p>` : ''}
                     </div>
                     <div class="text-right">
                       <p class="font-bold text-slate-700">Invoice Date</p>
@@ -2542,7 +2543,8 @@
           const hsnMap = {};
           bill.items.forEach(it => {
             const invMatch = state.items.find(x => x.id === it.itemId) || {};
-            const hsn = it.hsn || invMatch.sku || '8205';
+            const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
             const base = it.qty * it.rate;
             const tax = base * (it.gst / 100);
             const key = `${hsn}__${it.gst}`;
@@ -2574,8 +2576,9 @@
                   </div>
                   <div class="p-3 flex items-center justify-around text-center text-[11px]">
                     <div>
-                      <p class="font-bold text-slate-800">Invoice No.</p>
+                      <p class="font-bold text-slate-800">${bill.type === 'purchase' ? 'Purchase Inv #' : 'Invoice No.'}</p>
                       <p class="font-semibold text-slate-900 mt-0.5">${escapeHtml(bill.number)}</p>
+                      ${bill.originalInvoiceNo ? `<p class="text-[9px] font-bold text-brand-600 mt-0.5">Original #: ${escapeHtml(bill.originalInvoiceNo)}</p>` : ''}
                     </div>
                     <div>
                       <p class="font-bold text-slate-800">Invoice Date</p>
@@ -2612,7 +2615,8 @@
                     <tbody>
                       ${bill.items.map((it, idx) => {
                         const invMatch = state.items.find(x => x.id === it.itemId) || {};
-                        const hsn = it.hsn || invMatch.sku || '8205';
+                        const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
                         const base = it.qty * it.rate;
                         const tax = base * (it.gst / 100);
                         return `<tr>
@@ -2727,7 +2731,8 @@
               </div>
               <div class="flex items-center justify-between text-[11px] border-b border-amber-400/70 pb-2">
                 <div class="border border-dashed border-rose-400 px-2.5 py-0.5">
-                  <span class="font-bold">Invoice No.:</span> <span class="font-mono">${escapeHtml(bill.number)}</span>
+                  <span class="font-bold">${bill.type === 'purchase' ? 'Purchase Inv #:' : 'Invoice No.:'}</span> <span class="font-mono">${escapeHtml(bill.number)}</span>
+                  ${bill.originalInvoiceNo ? `<span class="ml-2 font-bold text-brand-600">Orig #: ${escapeHtml(bill.originalInvoiceNo)}</span>` : ''}
                 </div>
                 <div><span class="font-bold">Invoice Date:</span> ${escapeHtml(bill.date)}</div>
               </div>
@@ -2833,9 +2838,10 @@
                   <span class="border border-slate-400 px-2 py-0.5 text-[9px] text-slate-600 uppercase">ORIGINAL FOR RECIPIENT</span>
                 </div>
                 <div class="grid grid-cols-12 text-[11px] gap-y-1 pt-1">
-                  <span class="col-span-5 text-slate-700">Invoice No.</span>
+                  <span class="col-span-5 text-slate-700">${bill.type === 'purchase' ? 'Purchase Inv #' : 'Invoice No.'}</span>
                   <span class="col-span-1 text-center text-slate-500">:</span>
                   <span class="col-span-6 text-right font-bold text-slate-900">${escapeHtml(bill.number)}</span>
+                  ${bill.originalInvoiceNo ? `<span class="col-span-5 text-slate-700">Original Inv #</span><span class="col-span-1 text-center text-slate-500">:</span><span class="col-span-6 text-right font-bold text-brand-600">${escapeHtml(bill.originalInvoiceNo)}</span>` : ''}
                   <span class="col-span-5 text-slate-700">Invoice Date</span>
                   <span class="col-span-1 text-center text-slate-500">:</span>
                   <span class="col-span-6 text-right font-bold text-slate-900">${escapeHtml(bill.date)}</span>
@@ -2872,7 +2878,8 @@
                 <tbody class="divide-y divide-slate-100">
                   ${bill.items.map((it, idx) => {
                     const invMatch = state.items.find(x => x.id === it.itemId) || {};
-                    const hsn = it.hsn || invMatch.sku || '8205';
+                    const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
                     const base = it.qty * it.rate;
                     const tax = base * (it.gst / 100);
                     return `
@@ -3000,7 +3007,8 @@
                 <tbody class="divide-y divide-slate-200">
                   ${bill.items.map((it, idx) => {
                     const invMatch = state.items.find(x => x.id === it.itemId) || {};
-                    const hsn = it.hsn || invMatch.sku || '8205';
+                    const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
                     const base = it.qty * it.rate;
                     const tax = base * (it.gst / 100);
                     return `
@@ -3108,8 +3116,6 @@
         const bodyEl = document.getElementById('invoice-print-body');
         if (currentPrintViewMode === 'original' && hasOrig) {
           bodyEl.innerHTML = buildOriginalBillHtml(bill);
-        } else if (isPurchase) {
-          bodyEl.innerHTML = buildPurchaseBillHtml(bill, state.settings);
         } else {
           const layout = overrideLayout || state.settings.invoiceLayout || 'classic';
           bodyEl.innerHTML = buildInvoiceHtml(bill, state.settings, layout);
@@ -4105,7 +4111,13 @@
       document.getElementById('topbar-settings-btn').addEventListener('click', () => switchTab('settings'));
       document.getElementById('mobile-settings-btn').addEventListener('click', () => switchTab('settings'));
       document.querySelectorAll('.layout-card').forEach(card => {
-        card.addEventListener('click', () => selectLayoutCard(card.dataset.layoutChoice));
+        card.addEventListener('click', () => {
+          const chosen = card.dataset.layoutChoice;
+          selectLayoutCard(chosen);
+          state.settings.invoiceLayout = chosen;
+          saveState();
+          showToast(`Invoice layout changed to ${layoutNames[chosen] || chosen}!`);
+        });
       });
       ['set-biz-name', 'set-biz-sub', 'set-biz-phone', 'set-biz-pan', 'set-biz-gstin', 'set-biz-address', 'set-biz-upi', 'set-bank-holder', 'set-bank-name', 'set-bank-acc', 'set-bank-ifsc', 'set-tax-mode', 'set-inv-terms', 'set-show-upi', 'set-show-sig'].forEach(id => {
         const el = document.getElementById(id);
@@ -4596,16 +4608,23 @@
         doc.text(`GSTIN: ${s.gstin || '-'}   Mobile: ${s.phone || '-'}`, margin + 19, y + 20.5);
         doc.text(`PAN Number: ${s.pan || '-'}`, margin + 19, y + 24.8);
 
-        // Right Header: Invoice No & Date
+        // Right Header: Invoice No, Original Invoice # & Date
         const rx = margin + contentW * 0.58;
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(8.5);
-        doc.text('Invoice No.', rx + 4, y + 10);
-        doc.text('Invoice Date', rx + 44, y + 10);
+        doc.text(bill.type === 'purchase' ? 'Purchase Inv #' : 'Invoice No.', rx + 4, y + 8);
+        doc.text('Invoice Date', rx + 44, y + 8);
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
-        doc.text(String(bill.number || ''), rx + 4, y + 16);
-        doc.text(String(bill.date || ''), rx + 44, y + 16);
+        doc.text(String(bill.number || ''), rx + 4, y + 13.5);
+        doc.text(String(bill.date || ''), rx + 44, y + 13.5);
+        if (bill.originalInvoiceNo) {
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.5);
+          doc.setTextColor(79, 57, 201);
+          doc.text(`Original Invoice #: ${bill.originalInvoiceNo}`, rx + 4, y + 21);
+          doc.setTextColor(15, 23, 42);
+        }
 
         y += hdrH;
         if (!isBoxed && !isGold) {
@@ -4668,7 +4687,8 @@
         doc.setFontSize(8);
         bill.items.forEach((it, idx) => {
           const invMatch = state.items.find(x => x.id === it.itemId) || {};
-          const hsn = it.hsn || invMatch.sku || '8205';
+          const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
           const base = it.qty * it.rate;
           const tax = base * (it.gst / 100);
           const amt = base + tax;
@@ -4721,7 +4741,8 @@
           const hsnMap = {};
           bill.items.forEach(it => {
             const invMatch = state.items.find(x => x.id === it.itemId) || {};
-            const hsn = it.hsn || invMatch.sku || '8205';
+            const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
             const base = it.qty * it.rate;
             const tax = base * (it.gst / 100);
             const key = `${hsn}__${it.gst}`;
@@ -5804,12 +5825,13 @@
         let sub = 0;
         let gstTotal = 0;
         const billItems = scannedItems.map((si, idx) => {
+          const scannedHsn = String(si.hsn || '').trim();
           let invItem = findMatchingInventoryItem(si);
           if (!invItem) {
             invItem = {
               id: 'itm_' + Date.now() + '_' + idx + '_' + Math.floor(Math.random() * 999),
               name: si.name,
-              sku: 'SCAN-' + Math.floor(100 + Math.random() * 899),
+              sku: scannedHsn,
               category: 'General',
               salePrice: billType === 'purchase' ? Math.round(si.rate * 1.2) : si.rate,
               purchasePrice: billType === 'purchase' ? si.rate : Math.round(si.rate * 0.8),
@@ -5819,12 +5841,15 @@
               lowStock: 5
             };
             state.items.unshift(invItem);
+          } else if (scannedHsn && (!invItem.sku || /^SCAN-/i.test(invItem.sku))) {
+            invItem.sku = scannedHsn;
           }
           invItem.stock = billType === 'purchase' ? invItem.stock + si.qty : Math.max(0, invItem.stock - si.qty);
           const lineSub = si.qty * si.rate;
           sub += lineSub;
           gstTotal += lineSub * ((si.gst || 18) / 100);
-          return { itemId: invItem.id, name: invItem.name, hsn: invItem.sku || '', qty: si.qty, rate: si.rate, gst: si.gst || 18, unit: invItem.unit };
+          const cleanHsn = scannedHsn || (invItem.sku && !/^SCAN-/i.test(invItem.sku) ? invItem.sku : '');
+          return { itemId: invItem.id, name: invItem.name, hsn: cleanHsn, qty: si.qty, rate: si.rate, gst: si.gst || 18, unit: invItem.unit };
         });
 
         const grandTotal = sub + gstTotal;
