@@ -783,7 +783,7 @@
                 <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">03</div>
                 <div>
                   <h3 class="text-sm sm:text-base font-bold text-slate-900">Billing Invoice Layout</h3>
-                  <p class="text-xs text-slate-500">Choose from 4 invoice templates with live A4 preview</p>
+                  <p class="text-xs text-slate-500">Choose from 5 invoice templates with live A4 preview</p>
                 </div>
               </div>
               <svg class="sec-chevron w-5 h-5 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
@@ -807,6 +807,10 @@
                 <button type="button" data-layout-choice="compact" class="layout-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition">
                   <div class="text-xs font-bold text-slate-900">4. Gold Border GST</div>
                   <p class="text-[11px] text-slate-500 mt-0.5">Classic gold-bordered invoice</p>
+                </button>
+                <button type="button" data-layout-choice="luxury" class="layout-card text-left p-3 rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white transition">
+                  <div class="text-xs font-bold text-slate-900">5. Luxury</div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Ornamental gold frame &amp; serif</p>
                 </button>
               </div>
 
@@ -2445,6 +2449,159 @@
           ? `<div class="flex justify-between"><span>IGST</span><span>${formatCurrency(bill.gstTotal)}</span></div>`
           : `<div class="flex justify-between"><span>CGST</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div><div class="flex justify-between"><span>SGST</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div>`;
 
+        // LAYOUT 5: LUXURY (EXACT ORNAMENTAL GOLD FRAME & SERIF)
+        if (layout === 'luxury') {
+          const isPur = bill.type === 'purchase';
+          const pDateObj = bill.date ? new Date(bill.date + 'T00:00:00') : new Date();
+          const fmtDMY = d => isNaN(d.getTime()) ? (bill.date || '—') : `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+          const dueObj = new Date(pDateObj.getTime() + 7 * 86400000);
+          const pDateStr = fmtDMY(pDateObj);
+          const dueDateStr = fmtDMY(dueObj);
+          const pGstin = bill.partyGstin || partyObj.gstin || '—';
+          const pPan = bill.partyPan || partyObj.pan || (pGstin && pGstin.length === 15 ? pGstin.slice(2, 12) : '—');
+          const pPos = bill.placeOfSupply || partyObj.address || 'Gujarat';
+          const pPhone = bill.partyPhone || partyObj.phone || '—';
+          const roundedTotal = Math.round(bill.grandTotal);
+          const roundOff = Number((roundedTotal - bill.grandTotal).toFixed(2));
+          const roundedWords = numberToWordsINR(roundedTotal).replace(/ Only$/i, '');
+          const avgGst = bill.items.length ? (bill.items[0].gst || 18) : 18;
+          const halfGst = avgGst / 2;
+          const goldCorner = (rot) => `<svg width="34" height="34" viewBox="0 0 36 36" fill="none" style="transform:rotate(${rot}deg);display:block;"><path d="M3 3h28M3 3v28" stroke="#c9ad6a" stroke-width="1.2"/><path d="M7 7c5 0 8 3 8 8-5 0-8-3-8-8z" stroke="#c9ad6a" stroke-width="1" fill="#f7f1e1"/><circle cx="19" cy="6" r="1.4" fill="#c9ad6a"/><circle cx="6" cy="19" r="1.4" fill="#c9ad6a"/><path d="M12 3c2 3 5 4 9 4M3 12c3 2 4 5 4 9" stroke="#c9ad6a" stroke-width="0.9"/></svg>`;
+
+          return `
+            <div class="relative bg-white text-slate-800 max-w-[760px] mx-auto" style="border:1.5px solid #c9ad6a;padding:0;">
+              <!-- 4 Ornamental Gold Corners -->
+              <div class="pointer-events-none absolute top-0 left-0">${goldCorner(0)}</div>
+              <div class="pointer-events-none absolute top-0 right-0">${goldCorner(90)}</div>
+              <div class="pointer-events-none absolute bottom-0 right-0">${goldCorner(180)}</div>
+              <div class="pointer-events-none absolute bottom-0 left-0">${goldCorner(270)}</div>
+
+              <!-- Header -->
+              <div class="px-6 sm:px-8 pt-6 pb-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4" style="border-bottom:1.2px solid #c9ad6a;">
+                <div class="flex items-start gap-5">
+                  <div class="pt-2">${NT_LOGO_SVG}</div>
+                  <div class="space-y-1">
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-700 leading-tight" style="font-family:Georgia,'Times New Roman',serif;">${escapeHtml(s.bizName)}</h2>
+                    <p class="text-[11px] text-slate-600"><strong class="text-slate-800">Pan No</strong> ${escapeHtml(s.pan || '—')} &nbsp;&nbsp; <strong class="text-slate-800">GSTIN</strong> ${escapeHtml(s.gstin || '—')}</p>
+                    <p class="text-[11px] text-slate-700 flex items-center gap-1.5"><span style="color:#c9ad6a;">&#9742;</span> <span>${escapeHtml(s.phone || '—')}</span></p>
+                    <p class="text-[11px] text-slate-700 flex items-start gap-1.5"><span style="color:#c9ad6a;">&#9679;</span> <span>${escapeHtml(s.address || '—')}</span></p>
+                  </div>
+                </div>
+                <div class="sm:text-right shrink-0">
+                  <p class="text-sm font-bold tracking-wider uppercase text-slate-700">${isPur ? 'PURCHASE' : 'TAX INVOICE'}</p>
+                </div>
+              </div>
+
+              <!-- 4-Column Metadata Strip -->
+              <div class="px-6 sm:px-8 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px]" style="border-bottom:1.2px solid #c9ad6a;">
+                <div>
+                  <p class="font-bold text-slate-800">${isPur ? 'Purchase No.' : 'Invoice No.'}</p>
+                  <p class="text-slate-600 mt-0.5 break-all">${escapeHtml(bill.number)}</p>
+                </div>
+                <div>
+                  <p class="font-bold text-slate-800">${isPur ? 'Purchase Date' : 'Invoice Date'}</p>
+                  <p class="text-slate-600 mt-0.5">${escapeHtml(pDateStr)}</p>
+                </div>
+                <div>
+                  <p class="font-bold text-slate-800">Due Date</p>
+                  <p class="text-slate-600 mt-0.5">${escapeHtml(dueDateStr)}</p>
+                </div>
+                <div>
+                  <p class="font-bold text-slate-800">${isPur ? 'Original Invoice No.' : 'Place of Supply'}</p>
+                  <p class="text-slate-600 mt-0.5">${escapeHtml(isPur ? (bill.originalInvoiceNo || '—') : pPos)}</p>
+                </div>
+              </div>
+
+              <!-- Bill From / Bill To Split with Vertical Gold Rule -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 text-[11px]">
+                <div class="px-6 sm:px-8 py-4 space-y-1 sm:border-r" style="border-color:#c9ad6a;">
+                  <p class="text-[11px] font-bold uppercase tracking-wide text-slate-700">${isPur ? 'BILL FROM' : 'BILL TO'}</p>
+                  <p class="text-xs font-bold uppercase text-slate-900">${escapeHtml(bill.partyName)}</p>
+                  ${partyAddress && partyAddress !== '—' ? `<p class="text-slate-600 leading-snug">${escapeHtml(partyAddress)}</p>` : ''}
+                  <p class="text-slate-700"><strong class="text-slate-900">Mobile</strong> ${escapeHtml(pPhone)}</p>
+                  <p class="text-slate-700"><strong class="text-slate-900">GSTIN</strong> ${escapeHtml(pGstin)}</p>
+                  <p class="text-slate-700"><strong class="text-slate-900">PAN Number</strong> ${escapeHtml(pPan)}</p>
+                  <p class="text-slate-700"><strong class="text-slate-900">Place of Supply</strong> ${escapeHtml(pPos)}</p>
+                </div>
+                <div class="px-6 sm:px-8 py-4 text-slate-600">
+                  ${!isPur ? `<p class="text-[11px] font-bold uppercase tracking-wide text-slate-700">SHIP TO</p><p class="text-xs font-bold uppercase text-slate-900 mt-1">${escapeHtml(bill.partyName)}</p><p class="mt-0.5">${escapeHtml(pPos)}</p>` : ''}
+                </div>
+              </div>
+
+              <!-- Items Table -->
+              <div class="w-full overflow-x-auto">
+                <table class="w-full text-[11px] border-collapse">
+                  <thead>
+                    <tr style="background:#d9dde2;" class="text-slate-800 font-bold">
+                      <th class="py-2 px-4 text-center w-12">No</th>
+                      <th class="py-2 px-2 text-left">Items</th>
+                      <th class="py-2 px-2 text-center">HSN No.</th>
+                      <th class="py-2 px-2 text-center">Qty.</th>
+                      <th class="py-2 px-2 text-right">Rate</th>
+                      <th class="py-2 px-2 text-right">Tax</th>
+                      <th class="py-2 px-4 text-right">Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${bill.items.map((it, idx) => {
+                      const invMatch = state.items.find(x => x.id === it.itemId) || {};
+                      const rawHsn = (it.hsn || invMatch.sku || '').trim();
+                      const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
+                      const base = it.qty * it.rate;
+                      const tax = base * (it.gst / 100);
+                      return `
+                        <tr>
+                          <td class="py-3 px-4 text-center align-top text-slate-700">${idx + 1}</td>
+                          <td class="py-3 px-2 align-top font-medium uppercase text-slate-800">${escapeHtml(it.name)}</td>
+                          <td class="py-3 px-2 text-center align-top text-slate-700">${escapeHtml(hsn)}</td>
+                          <td class="py-3 px-2 text-center align-top text-slate-700">${it.qty} ${escapeHtml((it.unit || 'PCS').toUpperCase())}</td>
+                          <td class="py-3 px-2 text-right align-top text-slate-700">${Number(it.rate).toLocaleString('en-IN')}</td>
+                          <td class="py-3 px-2 text-right align-top text-slate-700">${Number(tax.toFixed(2)).toLocaleString('en-IN')}<br><span class="text-[9px] text-slate-500">(${it.gst}%)</span></td>
+                          <td class="py-3 px-4 text-right align-top font-medium text-slate-800">${Number((base + tax).toFixed(2)).toLocaleString('en-IN')}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                    <tr><td colspan="7" class="py-10"></td></tr>
+                  </tbody>
+                  <tfoot>
+                    <tr style="background:#d9dde2;" class="font-bold text-slate-900">
+                      <td class="py-2 px-4"></td>
+                      <td class="py-2 px-2 uppercase">SUBTOTAL</td>
+                      <td class="py-2 px-2"></td>
+                      <td class="py-2 px-2 text-center">${totalQty}</td>
+                      <td class="py-2 px-2"></td>
+                      <td class="py-2 px-2 text-right">${formatCurrency(bill.gstTotal)}</td>
+                      <td class="py-2 px-4 text-right">${formatCurrency(bill.grandTotal)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <!-- Right-Aligned Summary Block -->
+              <div class="px-6 sm:px-8 pt-5 pb-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div></div>
+                <div class="space-y-1.5 text-[11px] text-slate-700">
+                  <div class="flex justify-between"><span>Taxable Amount</span><span>${formatCurrency(bill.subtotal)}</span></div>
+                  ${s.taxMode === 'igst'
+                    ? `<div class="flex justify-between"><span>IGST @${avgGst}%</span><span>${formatCurrency(bill.gstTotal)}</span></div>`
+                    : `<div class="flex justify-between"><span>CGST @${halfGst}%</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div>
+                       <div class="flex justify-between"><span>SGST @${halfGst}%</span><span>${formatCurrency(bill.gstTotal / 2)}</span></div>`}
+                  <div class="flex justify-between pb-1"><span>Round Off</span><span>${roundOff >= 0 ? '₹ ' + roundOff.toFixed(2) : '-₹ ' + Math.abs(roundOff).toFixed(2)}</span></div>
+                  <div class="flex justify-between py-2 font-bold text-sm text-slate-900" style="border-top:1.2px solid #c9ad6a;border-bottom:1.2px solid #c9ad6a;">
+                    <span>Total Amount</span>
+                    <span>₹ ${roundedTotal.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div class="flex justify-between pt-1"><span>${isPur ? 'Paid Amount' : 'Received Amount'}</span><span>₹ ${Number(bill.paid || 0).toLocaleString('en-IN')}</span></div>
+                  <div class="pt-4">
+                    <p class="font-bold text-slate-900 text-[11px]">Total Amount (in words)</p>
+                    <p class="text-slate-600 mt-0.5">${escapeHtml(roundedWords)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
         // LAYOUT 2: BOXED GRID (BILL OF SUPPLY)
         if (layout === 'modern') {
           return `
@@ -3990,7 +4147,8 @@
         classic: '1. Nobal PDF (Exact)',
         modern: '2. Boxed Grid',
         thermal: '3. Full GST + HSN',
-        compact: '4. Gold Border GST'
+        compact: '4. Gold Border GST',
+        luxury: '5. Luxury'
       };
 
       function renderSettingsLayoutPreview() {
@@ -4556,6 +4714,265 @@
         const words = numberToWordsINR(bill.grandTotal);
         const isBoxed = layout === 'modern' || layout === 'thermal';
         const isGold = layout === 'compact';
+
+        // DEDICATED VECTOR RENDERER FOR LAYOUT 5: LUXURY (matches luxury.pdf)
+        if (layout === 'luxury') {
+          const isPur = bill.type === 'purchase';
+          const pDateObj = bill.date ? new Date(bill.date + 'T00:00:00') : new Date();
+          const fmtDMY = d => isNaN(d.getTime()) ? (bill.date || '-') : `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+          const dueDateStr = fmtDMY(new Date(pDateObj.getTime() + 7 * 86400000));
+          const pDateStr = fmtDMY(pDateObj);
+          const pGstin = bill.partyGstin || partyObj.gstin || '-';
+          const pPan = bill.partyPan || partyObj.pan || (pGstin && pGstin.length === 15 ? pGstin.slice(2, 12) : '-');
+          const pPos = bill.placeOfSupply || partyObj.address || 'Gujarat';
+          const pPhone = bill.partyPhone || partyObj.phone || '-';
+          const roundedTotal = Math.round(bill.grandTotal);
+          const roundOff = Number((roundedTotal - bill.grandTotal).toFixed(2));
+          const roundedWords = numberToWordsINR(roundedTotal).replace(/ Only$/i, '');
+          const avgGst = bill.items.length ? (bill.items[0].gst || 18) : 18;
+          const halfGst = avgGst / 2;
+
+          const m = 8;
+          const cw = pageW - m * 2;
+          const pageH = 297;
+          const frameH = pageH - m * 2;
+
+          // Outer Gold Border + Ornamental Corner Accents
+          doc.setDrawColor(201, 173, 106);
+          doc.setLineWidth(0.5);
+          doc.rect(m, m, cw, frameH);
+          const drawCorner = (cx, cy, sx, sy) => {
+            doc.setDrawColor(201, 173, 106);
+            doc.setLineWidth(0.35);
+            doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 12, cy + sy * 2);
+            doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 2, cy + sy * 12);
+            doc.setFillColor(201, 173, 106);
+            doc.circle(cx + sx * 4.2, cy + sy * 4.2, 1.1, 'F');
+            doc.circle(cx + sx * 13.5, cy + sy * 2, 0.6, 'F');
+            doc.circle(cx + sx * 2, cy + sy * 13.5, 0.6, 'F');
+          };
+          drawCorner(m, m, 1, 1);
+          drawCorner(m + cw, m, -1, 1);
+          drawCorner(m, m + frameH, 1, -1);
+          drawCorner(m + cw, m + frameH, -1, -1);
+
+          // Header
+          let ly = m + 12;
+          doc.setFillColor(51, 65, 85);
+          doc.roundedRect(m + 8, ly + 4, 24, 14, 2, 2, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text('NT', m + 20, ly + 13.5, { align: 'center' });
+
+          // Serif Business Title + PAN/GSTIN/Phone/Address
+          const bx = m + 42;
+          doc.setTextColor(51, 65, 85);
+          doc.setFont('times', 'bold');
+          doc.setFontSize(17);
+          doc.text(String(s.bizName || 'Nobal Tools'), bx, ly + 5);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`Pan No ${s.pan || '-'}    GSTIN ${s.gstin || '-'}`, bx, ly + 11.5);
+          doc.text(`Phone: ${s.phone || '-'}`, bx, ly + 17.5);
+          const lAddr = doc.splitTextToSize(String(s.address || '-'), 110);
+          doc.text(lAddr.slice(0, 2), bx, ly + 23.5);
+
+          // Top-Right Title: PURCHASE / TAX INVOICE
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(11);
+          doc.setTextColor(51, 65, 85);
+          doc.text(isPur ? 'PURCHASE' : 'TAX INVOICE', m + cw - 8, ly, { align: 'right' });
+
+          // Gold Divider 1
+          ly = m + 46;
+          doc.setDrawColor(201, 173, 106);
+          doc.setLineWidth(0.45);
+          doc.line(m, ly, m + cw, ly);
+
+          // 4-Column Metadata Strip
+          ly += 7;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(51, 65, 85);
+          doc.text(isPur ? 'Purchase No.' : 'Invoice No.', m + 6, ly);
+          doc.text(isPur ? 'Purchase Date' : 'Invoice Date', m + 46, ly);
+          doc.text('Due Date', m + 82, ly);
+          doc.text(isPur ? 'Original Invoice No.' : 'Place of Supply', m + 116, ly);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(String(bill.number || '-'), m + 6, ly + 6);
+          doc.text(pDateStr, m + 46, ly + 6);
+          doc.text(dueDateStr, m + 82, ly + 6);
+          doc.text(String(isPur ? (bill.originalInvoiceNo || '-') : pPos), m + 116, ly + 6);
+
+          // Gold Divider 2
+          ly += 12;
+          doc.setDrawColor(201, 173, 106);
+          doc.line(m, ly, m + cw, ly);
+
+          // Party Split Section + Vertical Gold Divider
+          const pTop = ly;
+          const pHeight = 46;
+          doc.line(m + cw * 0.5, pTop, m + cw * 0.5, pTop + pHeight);
+
+          let py = pTop + 7;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(51, 65, 85);
+          doc.text(isPur ? 'BILL FROM' : 'BILL TO', m + 6, py);
+          py += 5;
+          doc.setFontSize(9.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text(String(bill.partyName || '').toUpperCase(), m + 6, py);
+          py += 5;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(71, 85, 105);
+          if (partyAddress && partyAddress !== '—') {
+            const paLines = doc.splitTextToSize(String(partyAddress), cw * 0.44);
+            doc.text(paLines.slice(0, 3), m + 6, py);
+            py += paLines.slice(0, 3).length * 4 + 1;
+          }
+          doc.text(`Mobile ${pPhone}`, m + 6, py); py += 4.5;
+          doc.text(`GSTIN ${pGstin}`, m + 6, py); py += 4.5;
+          doc.text(`PAN Number ${pPan}`, m + 6, py); py += 4.5;
+          doc.text(`Place of Supply ${pPos}`, m + 6, py);
+
+          if (!isPur) {
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.5);
+            doc.setTextColor(51, 65, 85);
+            doc.text('SHIP TO', m + cw * 0.5 + 6, pTop + 7);
+            doc.setFontSize(9.5);
+            doc.setTextColor(15, 23, 42);
+            doc.text(String(bill.partyName || '').toUpperCase(), m + cw * 0.5 + 6, pTop + 12);
+          }
+
+          // Items Table Header (Soft Cool Grey Bar)
+          ly = pTop + pHeight;
+          doc.setFillColor(217, 221, 226);
+          doc.rect(m, ly, cw, 8, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(30, 41, 59);
+          const lCols = [
+            { label: 'No', x: m + 8, align: 'center' },
+            { label: 'Items', x: m + 20, align: 'left' },
+            { label: 'HSN No.', x: m + 88, align: 'center' },
+            { label: 'Qty.', x: m + 112, align: 'center' },
+            { label: 'Rate', x: m + 136, align: 'right' },
+            { label: 'Tax', x: m + 162, align: 'right' },
+            { label: 'Total', x: m + cw - 6, align: 'right' }
+          ];
+          lCols.forEach(c => doc.text(c.label, c.x, ly + 5.4, { align: c.align }));
+          ly += 12;
+
+          // Open Item Rows
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(51, 65, 85);
+          bill.items.forEach((it, idx) => {
+            const invMatch = state.items.find(x => x.id === it.itemId) || {};
+            const rawHsn = (it.hsn || invMatch.sku || '').trim();
+            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
+            const base = it.qty * it.rate;
+            const tax = base * (it.gst / 100);
+            const amt = base + tax;
+            const nameLines = doc.splitTextToSize(String(it.name || '').toUpperCase(), 56);
+
+            doc.text(String(idx + 1), m + 8, ly, { align: 'center' });
+            doc.text(nameLines, m + 20, ly);
+            doc.text(String(hsn), m + 88, ly, { align: 'center' });
+            doc.text(`${it.qty} ${(it.unit || 'PCS').toUpperCase()}`, m + 112, ly, { align: 'center' });
+            doc.text(Number(it.rate).toLocaleString('en-IN'), m + 136, ly, { align: 'right' });
+            doc.text(Number(tax.toFixed(2)).toLocaleString('en-IN'), m + 162, ly, { align: 'right' });
+            doc.setFontSize(7);
+            doc.setTextColor(100, 116, 139);
+            doc.text(`(${it.gst}%)`, m + 162, ly + 3.8, { align: 'right' });
+            doc.setFontSize(8.5);
+            doc.setTextColor(51, 65, 85);
+            doc.text(Number(amt.toFixed(2)).toLocaleString('en-IN'), m + cw - 6, ly, { align: 'right' });
+            ly += Math.max(10, nameLines.length * 4.5 + 4);
+          });
+
+          // SUBTOTAL Bar (anchored neatly below items or at standard luxury height)
+          ly = Math.max(ly + 12, 205);
+          doc.setFillColor(217, 221, 226);
+          doc.rect(m, ly, cw, 8, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('SUBTOTAL', m + 20, ly + 5.4);
+          doc.text(String(totalQty), m + 112, ly + 5.4, { align: 'center' });
+          doc.text(fmtRs(bill.gstTotal), m + 162, ly + 5.4, { align: 'right' });
+          doc.text(fmtRs(bill.grandTotal), m + cw - 6, ly + 5.4, { align: 'right' });
+          ly += 15;
+
+          // Right-Aligned Summary Section
+          const sx = m + cw * 0.54;
+          const ex = m + cw - 6;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text('Taxable Amount', sx, ly); doc.text(fmtRs(bill.subtotal), ex, ly, { align: 'right' }); ly += 5;
+          if (s.taxMode === 'igst') {
+            doc.text(`IGST @${avgGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal), ex, ly, { align: 'right' }); ly += 5;
+          } else {
+            doc.text(`CGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 5;
+            doc.text(`SGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 5;
+          }
+          doc.text('Round Off', sx, ly); doc.text((roundOff >= 0 ? 'Rs. ' + roundOff.toFixed(2) : '-Rs. ' + Math.abs(roundOff).toFixed(2)), ex, ly, { align: 'right' }); ly += 4;
+
+          doc.setDrawColor(201, 173, 106);
+          doc.setLineWidth(0.4);
+          doc.line(sx, ly, ex, ly);
+          ly += 6;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Total Amount', sx, ly);
+          doc.text('Rs. ' + roundedTotal.toLocaleString('en-IN'), ex, ly, { align: 'right' });
+          ly += 3.5;
+          doc.line(sx, ly, ex, ly);
+          ly += 6;
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(isPur ? 'Paid Amount' : 'Received Amount', sx, ly);
+          doc.text('Rs. ' + Number(bill.paid || 0).toLocaleString('en-IN'), ex, ly, { align: 'right' });
+          ly += 10;
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.5);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Total Amount (in words)', sx, ly);
+          ly += 5;
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(71, 85, 105);
+          const wLines = doc.splitTextToSize(roundedWords, ex - sx);
+          doc.text(wLines, sx, ly);
+
+          const safeNum = (bill.number || 'Invoice').replace(/[^A-Za-z0-9_-]/g, '-');
+          const filename = `Nobal-Tools-${safeNum}.pdf`;
+          const blob = doc.output('blob');
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${filename} (Luxury)!`);
+          return true;
+        }
 
         // Top Title Row
         doc.setFont('helvetica', 'bold');
