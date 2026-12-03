@@ -56,6 +56,22 @@
     .scan-line {
       animation: scanLine 2s ease-in-out infinite;
     }
+    @keyframes aiBeamSweep {
+      0% { transform: translateY(0%); opacity: 0.9; }
+      50% { transform: translateY(185px); opacity: 1; }
+      100% { transform: translateY(0%); opacity: 0.9; }
+    }
+    @keyframes aiFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.06); }
+    }
+    @keyframes aiBarIndeterminate {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+    .ai-beam-sweep { animation: aiBeamSweep 2.1s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+    .ai-float { animation: aiFloat 2.4s ease-in-out infinite; }
+    .ai-bar-move { animation: aiBarIndeterminate 1.5s ease-in-out infinite; }
     @media print {
       body * {
         visibility: hidden;
@@ -310,9 +326,9 @@
                   Allow Access
                   <input id="scanner-file-input" type="file" accept="image/*,.pdf,.txt,.csv" class="hidden" />
                 </label>
-                <input id="scanner-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
-                <input id="scanner-gallery-input" type="file" accept="image/*" multiple class="hidden" />
-                <input id="scanner-pdf-input" type="file" accept=".pdf,image/*,.txt" class="hidden" />
+                <input id="scanner-camera-input" type="file" accept="image/*" capture="environment" class="sr-only" />
+                <input id="scanner-gallery-input" type="file" accept="image/*" multiple class="sr-only" />
+                <input id="scanner-pdf-input" type="file" accept=".pdf,image/*,.txt" class="sr-only" />
               </div>
             </div>
 
@@ -330,11 +346,6 @@
               </div>
 
               <div class="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3.5 w-full max-w-2xl mx-auto">
-                <!-- Bill Photo Preview (Collapsible / Scanning Animation) -->
-                <div id="scanner-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-200 bg-slate-900">
-                  <img id="scanner-preview-img" src="" alt="Uploaded Bill Preview" class="w-full max-h-44 object-contain mx-auto" />
-                  <div id="scanner-anim-line" class="hidden absolute left-0 right-0 h-1 bg-indigo-400 shadow-[0_0_15px_#6366f1] scan-line"></div>
-                </div>
 
                 <!-- Card 1: Invoice Header + EDIT (App Purchase Invoice # + Original Invoice #) -->
                 <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
@@ -525,13 +536,13 @@
 
         <!-- Floating Bottom Action Pills (Upload PDF | Open Camera) -->
         <div class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-3 no-print">
-          <button type="button" id="fab-upload-pdf-btn" class="px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/25 transition whitespace-nowrap">
+          <label for="scanner-pdf-input" id="fab-upload-pdf-btn" class="cursor-pointer px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/25 transition whitespace-nowrap">
             Upload PDF
-          </button>
-          <button type="button" id="fab-open-camera-btn" class="px-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 inline-flex items-center gap-2 transition whitespace-nowrap">
+          </label>
+          <label for="scanner-camera-input" id="fab-open-camera-btn" class="cursor-pointer px-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 inline-flex items-center gap-2 transition whitespace-nowrap">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             <span>Open Camera</span>
-          </button>
+          </label>
         </div>
       </section>
 
@@ -1430,6 +1441,72 @@
         <span class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs font-bold">Close</span>
         <span class="text-[11px] font-semibold">Cancel</span>
       </button>
+    </div>
+  </div>
+
+  <!-- OVERLAY: FULL-SCREEN AI BILL SCANNING ANIMATION -->
+  <div id="ai-scan-overlay" class="hidden fixed inset-0 z-[108] bg-gradient-to-b from-indigo-50 via-white to-slate-50 flex flex-col items-center justify-center p-6 no-print">
+    <div class="w-full max-w-xs flex flex-col items-center text-center space-y-6">
+      <!-- Floating Invoice Card + Glowing AI Beam -->
+      <div class="relative w-48 h-56 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-indigo-400/20 blur-2xl animate-pulse"></div>
+        <!-- Sparkle Accents -->
+        <span class="ai-float absolute -top-2 -right-1 w-8 h-8 rounded-full bg-white shadow-md border border-indigo-100 text-brand-600 flex items-center justify-center text-sm font-bold z-20">&#10024;</span>
+        <span class="ai-float absolute -bottom-1 -left-2 w-7 h-7 rounded-full bg-amber-50 shadow-sm border border-amber-200 text-amber-500 flex items-center justify-center text-xs font-bold z-20" style="animation-delay:0.8s;">&#10022;</span>
+
+        <!-- Stylized Bill Sheet -->
+        <div class="relative w-40 h-52 rounded-2xl bg-white border-2 border-indigo-200 shadow-xl shadow-indigo-900/10 p-4 flex flex-col justify-between overflow-hidden z-10">
+          <!-- Glowing Scan Beam -->
+          <div class="ai-beam-sweep pointer-events-none absolute left-0 right-0 top-1 z-20">
+            <div class="h-1 bg-gradient-to-r from-indigo-500 via-violet-500 to-brand-600 shadow-[0_0_16px_3px_rgba(79,57,201,0.65)] rounded-full"></div>
+            <div class="h-8 bg-gradient-to-b from-indigo-500/20 to-transparent"></div>
+          </div>
+
+          <!-- Header skeleton -->
+          <div class="flex items-center justify-between">
+            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-brand-600 font-extrabold text-[10px] flex items-center justify-center">AI</div>
+            <div class="space-y-1.5 flex-1 ml-2.5">
+              <div class="h-2 bg-slate-200 rounded-full w-3/4"></div>
+              <div class="h-1.5 bg-slate-100 rounded-full w-1/2"></div>
+            </div>
+          </div>
+          <!-- Line items skeleton -->
+          <div class="space-y-2.5 my-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-2 bg-slate-200 rounded-full w-2/3"></div>
+              <div class="h-2 bg-indigo-200 rounded-full w-1/4"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-2 bg-slate-200 rounded-full w-3/5"></div>
+              <div class="h-2 bg-indigo-200 rounded-full w-1/4"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-2 bg-slate-200 rounded-full w-4/5"></div>
+              <div class="h-2 bg-indigo-200 rounded-full w-1/5"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="h-2 bg-slate-100 rounded-full w-1/2"></div>
+              <div class="h-2 bg-emerald-200 rounded-full w-1/4"></div>
+            </div>
+          </div>
+          <!-- Total bar skeleton -->
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div class="h-2.5 bg-slate-300 rounded-full w-1/3"></div>
+            <div class="h-3 bg-brand-600/80 rounded-full w-1/3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Text + Progress Bar -->
+      <div class="space-y-2 w-full">
+        <h3 id="ai-scan-overlay-title" class="text-base font-extrabold text-slate-900">Nobal AI is scanning your bill...</h3>
+        <p id="ai-scan-overlay-step" class="text-xs font-medium text-slate-500 min-h-[18px]">Reading bill pages &amp; invoice details...</p>
+        <div class="w-full h-1.5 bg-indigo-100 rounded-full overflow-hidden mt-2">
+          <div class="ai-bar-move h-full w-2/5 rounded-full bg-gradient-to-r from-indigo-500 via-brand-600 to-violet-500"></div>
+        </div>
+      </div>
+
+      <p class="text-[11px] font-semibold text-orange-600 pt-2">&#10024; Powered by Nobal AI</p>
     </div>
   </div>
 
@@ -4799,7 +4876,7 @@
         document.getElementById('scanner-workbench').classList.add('hidden');
       });
       document.getElementById('fab-upload-pdf-btn').addEventListener('click', () => {
-        document.getElementById('scanner-pdf-input').click();
+        document.getElementById('scanner-pdf-input').value = '';
       });
       // IN-APP LIVE CAMERA (Shutter + Gallery button side-by-side)
       let liveCamStream = null;
@@ -4846,9 +4923,7 @@
       }
 
       document.getElementById('fab-open-camera-btn').addEventListener('click', () => {
-        const camInp = document.getElementById('scanner-camera-input');
-        camInp.value = '';
-        camInp.click();
+        document.getElementById('scanner-camera-input').value = '';
       });
       document.getElementById('live-cam-close-btn').addEventListener('click', stopLiveCamera);
       document.getElementById('live-cam-done-btn').addEventListener('click', stopLiveCamera);
@@ -4916,9 +4991,9 @@
       function handleScannerSelectedFiles(files) {
         if (!files || !files.length) return;
         const first = files[0];
-        const isImg = (first.type && first.type.startsWith('image/')) || /\.(jpe?g|png|webp|heic|heif|bmp)$/i.test(first.name || '');
+        const isText = /\.(txt|csv|json)$/i.test(first.name || '') || (first.type && first.type.startsWith('text/'));
         const isPdf = first.type === 'application/pdf' || /\.pdf$/i.test(first.name || '');
-        if (isImg || isPdf) {
+        if (!isText || isPdf) {
           stagedScanPages = [];
           stagedActiveIdx = 0;
           addFilesToStaging(files, true);
@@ -5052,14 +5127,25 @@
       });
 
       document.getElementById('scanner-load-sample-btn').addEventListener('click', () => {
-        document.getElementById('scanner-workbench').classList.remove('hidden');
+        showAiScanOverlay(1);
         document.getElementById('scanner-raw-text').value =
           'Vendor: Bharat Industrial Supplies\n' +
+          'GSTIN: 24AAACB7721L1Z1\n' +
+          'PAN: AAACB7721L\n' +
+          'Place of Supply: Gujarat\n' +
           'Invoice: BIS-2026-884\n' +
           'Bosch Angle Grinder GWS 600 - 4 pcs @ 2400\n' +
           'Taparia Screwdriver Set 840 - 8 set @ 310\n' +
           'Digital Vernier Caliper 150mm - 5 pcs @ 890';
-        document.getElementById('scanner-run-btn').click();
+        setTimeout(() => {
+          hideAiScanOverlay();
+          document.getElementById('scan-bill-type').value = 'purchase';
+          document.getElementById('scanner-workbench').classList.remove('hidden');
+          document.getElementById('scanner-run-btn').click();
+          document.getElementById('scan-orig-invoice-no').value = 'BIS-2026-884';
+          document.getElementById('scan-invoice-no').value = getNextAppPurchaseNo();
+          syncWorkbenchHeaderAndParty();
+        }, 1800);
       });
 
       let stagedScanPages = [];
@@ -5124,15 +5210,15 @@
         if (!files.length) return;
         let loaded = 0;
         files.forEach(file => {
-          const isImg = file.type.startsWith('image/');
-          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-          if (!isImg && !isPdf) return;
+          const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+          const isText = /\.(txt|csv|json)$/i.test(file.name || '') || (file.type && file.type.startsWith('text/'));
+          if (isText && !isPdf) return;
           const reader = new FileReader();
           reader.onload = ev => {
             stagedScanPages.push({
               dataUrl: ev.target.result,
-              mimeType: isPdf ? 'application/pdf' : (file.type || 'image/jpeg'),
-              name: file.name
+              mimeType: isPdf ? 'application/pdf' : ((file.type && file.type.startsWith('image/')) ? file.type : 'image/jpeg'),
+              name: file.name || ('Camera-Bill-' + Date.now() + '.jpg')
             });
             loaded++;
             if (loaded === files.length || stagedScanPages.length > 0) {
@@ -5263,7 +5349,7 @@
         const cleaned = rawOut.replace(/```json|```/gi, '').trim();
         const parsed = JSON.parse(cleaned);
 
-        animLine.classList.add('hidden');
+        if (animLine) animLine.classList.add('hidden');
         const bType = chosenTxType || (parsed.billType === 'sale' ? 'sale' : 'purchase');
         document.getElementById('scan-bill-type').value = bType;
         const extGstin = String(parsed.partyGstin || '').trim().toUpperCase();
@@ -5418,60 +5504,129 @@
         });
       });
 
+      let aiOverlayTimer = null;
+      function showAiScanOverlay(pageCount) {
+        const overlay = document.getElementById('ai-scan-overlay');
+        const stepEl = document.getElementById('ai-scan-overlay-step');
+        const titleEl = document.getElementById('ai-scan-overlay-title');
+        if (!overlay) return;
+        const steps = [
+          `Reading ${pageCount} bill page${pageCount > 1 ? 's' : ''} & invoice details...`,
+          'Extracting Party, GSTIN, PAN & Place of Supply...',
+          'Matching items & verifying prices with GST...'
+        ];
+        if (titleEl) titleEl.textContent = 'Nobal AI is scanning your bill...';
+        let si = 0;
+        if (stepEl) stepEl.textContent = steps[0];
+        clearInterval(aiOverlayTimer);
+        aiOverlayTimer = setInterval(() => {
+          si = (si + 1) % steps.length;
+          if (stepEl) stepEl.textContent = steps[si];
+        }, 1600);
+        overlay.classList.remove('hidden');
+      }
+
+      function hideAiScanOverlay() {
+        clearInterval(aiOverlayTimer);
+        aiOverlayTimer = null;
+        const overlay = document.getElementById('ai-scan-overlay');
+        if (overlay) overlay.classList.add('hidden');
+      }
+
       document.getElementById('staging-proceed-btn').addEventListener('click', async () => {
         if (!stagedScanPages.length) return;
         const pagesToScan = stagedScanPages.map(p => ({ ...p }));
         const txType = document.getElementById('staging-tx-type').value || 'purchase';
         closeModal('scan-staging-modal');
+        const scanStart = Date.now();
+        const waitMinAnim = async (minMs = 1500) => {
+          const rem = minMs - (Date.now() - scanStart);
+          if (rem > 0) await new Promise(r => setTimeout(r, rem));
+        };
+        showAiScanOverlay(pagesToScan.length);
 
-        document.getElementById('scanner-workbench').classList.remove('hidden');
         const firstImg = pagesToScan.find(p => p.mimeType !== 'application/pdf');
-        if (firstImg) {
-          document.getElementById('scanner-preview-img').src = firstImg.dataUrl;
-          document.getElementById('scanner-preview-box').classList.remove('hidden');
-        } else {
-          document.getElementById('scanner-preview-box').classList.add('hidden');
-        }
-
         const badge = document.getElementById('scanner-status-badge');
-        const animLine = document.getElementById('scanner-anim-line');
         badge.textContent = `Scanning ${pagesToScan.length} page(s)...`;
         badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
-        animLine.classList.remove('hidden');
 
+        // Prepare compact originalPages copy even if offline OCR runs
+        lastScannedOriginalPages = await Promise.all(pagesToScan.slice(0, 3).map(async p => (
+          p.mimeType === 'application/pdf' ? p : { name: p.name, mimeType: 'image/jpeg', dataUrl: await compressImageDataUrl(p.dataUrl, 900, 0.68) }
+        )));
+
+        let missingKey = false;
         try {
           await runGeminiBillScan(pagesToScan, txType);
+          await waitMinAnim(1200);
+          hideAiScanOverlay();
+          document.getElementById('scanner-workbench').classList.remove('hidden');
           return;
         } catch (err) {
           if (err && err.message === 'INVALID_KEY') {
-            showToast('Paste your free Groq (gsk_...) or Gemini key in AI Key box.', 'warning');
+            missingKey = true;
           } else {
             showToast(`AI Scan: ${err.message || 'Scan failed'}. Trying offline OCR...`, 'warning');
           }
         }
 
+        // Pre-fill Purchase Invoice # & Type before opening Create Purchase
+        document.getElementById('scan-bill-type').value = txType;
+        document.getElementById('scan-invoice-no').value = txType === 'purchase'
+          ? getNextAppPurchaseNo()
+          : ((state.settings.invPrefix ?? '2026-27/') + ((parseInt(state.settings.invStart, 10) || 966) + state.bills.filter(b => b.type === 'sale').length));
+        if (document.getElementById('scan-invoice-date')) {
+          document.getElementById('scan-invoice-date').value = new Date().toISOString().slice(0, 10);
+        }
+
         if (firstImg && typeof Tesseract !== 'undefined') {
           try {
+            const stepEl = document.getElementById('ai-scan-overlay-step');
+            if (stepEl) stepEl.textContent = 'Reading text from bill photo...';
             badge.textContent = 'Offline OCR reading...';
             const result = await Tesseract.recognize(firstImg.dataUrl, 'eng');
             const ocrText = (result && result.data && result.data.text ? result.data.text : '').trim();
-            animLine.classList.add('hidden');
+            await waitMinAnim(1500);
+            hideAiScanOverlay();
+            document.getElementById('scanner-workbench').classList.remove('hidden');
             document.getElementById('scanner-raw-text').value = ocrText;
             if (ocrText) {
-              document.getElementById('scanner-run-btn').click();
+              const res = parseBillText(ocrText);
+              document.getElementById('scan-party-name').value = res.partyName || 'Supplier';
+              document.getElementById('scan-party-gst').value = res.partyGstin || '';
+              document.getElementById('scan-party-pan').value = res.partyPan || '';
+              document.getElementById('scan-party-phone').value = res.partyPhone || '';
+              document.getElementById('scan-party-pos').value = res.placeOfSupply || '';
+              if (document.getElementById('scan-orig-invoice-no')) document.getElementById('scan-orig-invoice-no').value = res.invoiceNo || '';
+              scannedItems = res.extracted;
+              renderScannedItems();
+              badge.textContent = scannedItems.length ? `OCR: ${scannedItems.length} item(s)` : 'Review & Add Items';
+              badge.className = scannedItems.length
+                ? 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+                : 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
             } else {
-              badge.textContent = 'No text detected';
+              renderScannedItems();
+              badge.textContent = missingKey ? 'Add AI Key for auto-read' : 'No text detected';
               badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
             }
+            if (missingKey) showToast('Add your Groq/Gemini key in AI Key for 100% accurate AI scan.', 'warning');
           } catch (ocrErr) {
-            animLine.classList.add('hidden');
-            badge.textContent = 'OCR failed';
-            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+            await waitMinAnim(1500);
+            hideAiScanOverlay();
+            renderScannedItems();
+            document.getElementById('scanner-workbench').classList.remove('hidden');
+            badge.textContent = missingKey ? 'Add AI Key' : 'OCR failed';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+            if (missingKey) showToast('Add your Groq/Gemini key in AI Key for auto-extraction.', 'warning');
           }
         } else {
-          animLine.classList.add('hidden');
-          badge.textContent = 'Needs AI Key';
+          await waitMinAnim(1500);
+          hideAiScanOverlay();
+          renderScannedItems();
+          document.getElementById('scanner-workbench').classList.remove('hidden');
+          badge.textContent = 'Add AI Key';
           badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700';
+          if (missingKey) showToast('Add your Groq/Gemini key in AI Key for auto-extraction.', 'warning');
         }
       });
 
@@ -5485,10 +5640,10 @@
         const animLine = document.getElementById('scanner-anim-line');
         badge.textContent = 'Scanning...';
         badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-brand-600';
-        animLine.classList.remove('hidden');
+        if (animLine) animLine.classList.remove('hidden');
 
         setTimeout(() => {
-          animLine.classList.add('hidden');
+          if (animLine) animLine.classList.add('hidden');
           const res = parseBillText(raw);
           document.getElementById('scan-party-name').value = res.partyName || 'Walk-in / Supplier';
           document.getElementById('scan-party-gst').value = res.partyGstin || '';
