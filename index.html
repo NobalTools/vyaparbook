@@ -2559,8 +2559,7 @@
                       const invMatch = state.items.find(x => x.id === it.itemId) || {};
                       const rawHsn = (it.hsn || invMatch.sku || '').trim();
                       const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
-                      const base = it.qty * it.rate;
-                      const tax = base * (it.gst / 100);
+                      const { base, tax, lineTotal: amtCalc } = calcLineAmounts(it);
                       return `
                         <tr>
                           <td class="py-3 px-4 text-center align-top text-slate-700">${idx + 1}</td>
@@ -2664,7 +2663,7 @@
                     </thead>
                     <tbody>
                       ${bill.items.map((it, idx) => {
-                        const lt = it.qty * it.rate * (1 + it.gst / 100);
+                        const lt = calcLineAmounts(it).lineTotal;
                         return `<tr class="border-b border-slate-200">
                           <td class="py-2 px-2 border-r border-slate-800 text-center">${idx + 1}</td>
                           <td class="py-2 px-2 border-r border-slate-800 font-semibold">${escapeHtml(it.name)}</td>
@@ -2932,8 +2931,7 @@
                   </thead>
                   <tbody class="divide-y divide-slate-200">
                     ${bill.items.map((it, idx) => {
-                      const base = it.qty * it.rate;
-                      const tax = base * (it.gst / 100);
+                      const { base, tax, lineTotal: amtCalc } = calcLineAmounts(it);
                       return `<tr>
                         <td class="py-2 px-2">${idx + 1}</td>
                         <td class="py-2 px-2 font-semibold">${escapeHtml(it.name)}</td>
@@ -3570,16 +3568,36 @@
         }
       }
 
+      function calcLineAmounts(it) {
+        const qty = Number(it.qty) || 0;
+        const rate = Number(it.rate) || 0;
+        const gst = Number(it.gst) || 0;
+        const exact = Number(it.exactTotal);
+        if (exact > 0) {
+          const lineTotal = Number(exact.toFixed(2));
+          const base = Number((lineTotal / (1 + gst / 100)).toFixed(2));
+          const tax = Number((lineTotal - base).toFixed(2));
+          return { base, tax, lineTotal };
+        }
+        const base = Number((qty * rate).toFixed(2));
+        const tax = Number((base * (gst / 100)).toFixed(2));
+        const lineTotal = Number((base + tax).toFixed(2));
+        return { base, tax, lineTotal };
+      }
+
       function recalcWorkbenchTotals() {
         let taxable = 0;
         let taxSum = 0;
+        let itemSub = 0;
         scannedItems.forEach(it => {
-          const base = (Number(it.qty) || 0) * (Number(it.rate) || 0);
-          const tax = base * ((Number(it.gst) || 0) / 100);
-          taxable += base;
-          taxSum += tax;
+          const c = calcLineAmounts(it);
+          taxable += c.base;
+          taxSum += c.tax;
+          itemSub += c.lineTotal;
         });
-        const itemSub = taxable + taxSum;
+        taxable = Number(taxable.toFixed(2));
+        taxSum = Number(taxSum.toFixed(2));
+        itemSub = Number(itemSub.toFixed(2));
         const charges = parseFloat(document.getElementById('wb-additional-charges')?.value) || 0;
         const discount = parseFloat(document.getElementById('wb-discount-amt')?.value) || 0;
         const roundOn = document.getElementById('wb-round-off')?.checked;
@@ -3669,10 +3687,8 @@
         }
 
         list.innerHTML = scannedItems.map((it, idx) => {
-          const base = (Number(it.qty) || 0) * (Number(it.rate) || 0);
           const gstPct = Number(it.gst) || 0;
-          const taxAmt = base * (gstPct / 100);
-          const lineTotal = base + taxAmt;
+          const { base, tax: taxAmt, lineTotal } = calcLineAmounts(it);
           const matchedInv = findMatchingInventoryItem(it);
           if (matchedInv && !it.matchedItemId) it.matchedItemId = matchedInv.id;
           const existsInInv = !!matchedInv;
@@ -4908,9 +4924,7 @@
             const invMatch = state.items.find(x => x.id === it.itemId) || {};
             const rawHsn = (it.hsn || invMatch.sku || '').trim();
             const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
-            const base = it.qty * it.rate;
-            const tax = base * (it.gst / 100);
-            const amt = base + tax;
+            const { base, tax, lineTotal: amt } = calcLineAmounts(it);
 
             doc.setFont('helvetica', 'normal');
             doc.setFontSize(itemFontSize);
@@ -5194,9 +5208,7 @@
           const invMatch = state.items.find(x => x.id === it.itemId) || {};
           const rawHsn = (it.hsn || invMatch.sku || '').trim();
           const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
-          const base = it.qty * it.rate;
-          const tax = base * (it.gst / 100);
-          const amt = base + tax;
+          const { base, tax, lineTotal: amt } = calcLineAmounts(it);
 
           ensureStdPageSpace(stdRowH, true);
           doc.setFont('helvetica', 'normal');
@@ -5964,14 +5976,19 @@
           lineAmount: parseFloat(it.lineAmount) || 0
         }));
 
-        // Deterministic math reconciler: align rate with printed lineAmount & billGrandTotal on 1st scan
+        // Deterministic point-to-point price reconciler: preserve exact printed lineAmount (e.g. 255 stays 255, never 254.99)
         const billGT = parseFloat(parsed.billGrandTotal) || 0;
         const sumLineAmt = rawItems.reduce((s, it) => s + it.lineAmount, 0);
         const sumLineAmtPlusTax = rawItems.reduce((s, it) => s + it.lineAmount * (1 + (it.gst || 0) / 100), 0);
-        const lineAmtIsInclusive = billGT > 0 && sumLineAmt > 0 && Math.abs(sumLineAmt - billGT) <= Math.abs(sumLineAmtPlusTax - billGT);
+        const lineAmtIsInclusive = sumLineAmt > 0 && (
+          billGT > 0
+            ? Math.abs(sumLineAmt - billGT) <= Math.abs(sumLineAmtPlusTax - billGT)
+            : rawItems.some(it => it.qty > 0 && it.rate > 0 && Math.abs(it.qty * it.rate * (1 + (it.gst || 0) / 100) - it.lineAmount) <= Math.max(1, it.lineAmount * 0.01))
+        );
 
         scannedItems = rawItems.map(it => {
           let rate = it.rate;
+          let exactTotal = 0;
           const qty = it.qty > 0 ? it.qty : 1;
           const mult = 1 + (it.gst || 0) / 100;
           if (it.lineAmount > 0) {
@@ -5979,18 +5996,19 @@
             const calcExc = qty * rate;
             const tol = Math.max(2, it.lineAmount * 0.015);
             if (lineAmtIsInclusive) {
-              if (Math.abs(calcInc - it.lineAmount) > tol) {
+              exactTotal = Number(it.lineAmount.toFixed(2));
+              if (Math.abs(calcInc - it.lineAmount) > 0.5) {
                 rate = Number((it.lineAmount / (qty * mult)).toFixed(2));
               }
             } else {
               if (Math.abs(calcExc - it.lineAmount) > tol && Math.abs(calcInc - it.lineAmount) > tol) {
                 rate = Number((it.lineAmount / qty).toFixed(2));
               } else if (Math.abs(calcInc - it.lineAmount) <= tol && Math.abs(calcExc - it.lineAmount) > tol) {
-                // Already matches tax-inclusive lineAmount
+                exactTotal = Number(it.lineAmount.toFixed(2));
               }
             }
           }
-          return { name: it.name, hsn: it.hsn, qty, unit: it.unit, rate, gst: it.gst };
+          return { name: it.name, hsn: it.hsn, qty, unit: it.unit, rate, gst: it.gst, exactTotal };
         });
         document.getElementById('scanner-raw-text').value = JSON.stringify(parsed, null, 2);
         renderScannedItems();
@@ -6000,7 +6018,7 @@
         ensureScanHistory();
         const incId = 'scn_inc_' + Date.now();
         activeIncompleteScanId = incId;
-        const estTotal = scannedItems.reduce((s, it) => s + it.qty * it.rate * (1 + (it.gst || 18) / 100), 0);
+        const estTotal = Number(scannedItems.reduce((s, it) => s + calcLineAmounts(it).lineTotal, 0).toFixed(2));
         state.scanHistory.unshift({
           id: incId,
           billId: null,
@@ -6308,6 +6326,9 @@
           const field = e.target.dataset.scanField;
           if (scannedItems[idx]) {
             scannedItems[idx][field] = (field === 'name' || field === 'hsn') ? e.target.value : (parseFloat(e.target.value) || 0);
+            if (field === 'qty' || field === 'rate' || field === 'gst') {
+              scannedItems[idx].exactTotal = 0;
+            }
             recalcWorkbenchTotals();
           }
         }
@@ -6408,14 +6429,25 @@
             invItem.sku = scannedHsn;
           }
           invItem.stock = billType === 'purchase' ? invItem.stock + si.qty : Math.max(0, invItem.stock - si.qty);
-          const lineSub = si.qty * si.rate;
-          sub += lineSub;
-          gstTotal += lineSub * ((si.gst || 18) / 100);
+          const lc = calcLineAmounts(si);
+          sub += lc.base;
+          gstTotal += lc.tax;
           const cleanHsn = scannedHsn || (invItem.sku && !/^SCAN-/i.test(invItem.sku) ? invItem.sku : '');
-          return { itemId: invItem.id, name: invItem.name, hsn: cleanHsn, qty: si.qty, rate: si.rate, gst: si.gst || 18, unit: invItem.unit };
+          return {
+            itemId: invItem.id,
+            name: invItem.name,
+            hsn: cleanHsn,
+            qty: si.qty,
+            rate: si.rate,
+            gst: si.gst || 18,
+            unit: invItem.unit,
+            exactTotal: si.exactTotal || 0
+          };
         });
 
-        const grandTotal = sub + gstTotal;
+        sub = Number(sub.toFixed(2));
+        gstTotal = Number(gstTotal.toFixed(2));
+        const grandTotal = Number((sub + gstTotal).toFixed(2));
         const newBill = {
           id: 'bil_' + Date.now(),
           type: billType,
