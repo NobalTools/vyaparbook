@@ -534,12 +534,16 @@
           </div>
         </div>
 
-        <!-- Floating Bottom Action Pills (Upload PDF | Open Camera) -->
-        <div class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 px-3 no-print">
-          <label for="scanner-pdf-input" id="fab-upload-pdf-btn" class="cursor-pointer px-5 py-3 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/25 transition whitespace-nowrap">
-            Upload PDF
+        <!-- Floating Bottom Action Pills (Upload PDF | Gallery | Open Camera) -->
+        <div class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-3 no-print">
+          <label for="scanner-pdf-input" id="fab-upload-pdf-btn" class="cursor-pointer px-4 py-3 rounded-full bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/25 transition whitespace-nowrap">
+            PDF
           </label>
-          <label for="scanner-camera-input" id="fab-open-camera-btn" class="cursor-pointer px-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 inline-flex items-center gap-2 transition whitespace-nowrap">
+          <label for="scanner-gallery-input" id="fab-gallery-btn" class="cursor-pointer px-4 py-3 rounded-full bg-white hover:bg-slate-50 text-brand-600 border border-indigo-200 text-xs sm:text-sm font-bold shadow-xl shadow-slate-900/15 inline-flex items-center gap-1.5 transition whitespace-nowrap">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Gallery</span>
+          </label>
+          <label for="scanner-camera-input" id="fab-open-camera-btn" class="cursor-pointer px-4 sm:px-5 py-3 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-bold shadow-xl shadow-indigo-600/30 inline-flex items-center gap-1.5 transition whitespace-nowrap">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             <span>Open Camera</span>
           </label>
@@ -1418,19 +1422,25 @@
       <video id="live-cam-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
       <!-- Subtle Bill Frame Guide -->
       <div class="pointer-events-none absolute inset-6 sm:inset-12 border-2 border-white/40 rounded-2xl"></div>
+      <!-- 1x / 2x / 3x Zoom Pills -->
+      <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 bg-black/55 backdrop-blur-sm px-2.5 py-1.5 rounded-full border border-white/15">
+        <button type="button" data-cam-zoom="1" class="cam-zoom-pill px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-slate-900 transition">1x</button>
+        <button type="button" data-cam-zoom="2" class="cam-zoom-pill px-2.5 py-0.5 rounded-full text-xs font-bold text-white/85 hover:text-white transition">2x</button>
+        <button type="button" data-cam-zoom="3" class="cam-zoom-pill px-2.5 py-0.5 rounded-full text-xs font-bold text-white/85 hover:text-white transition">3x</button>
+      </div>
       <!-- Fallback Message if camera unavailable -->
-      <div id="live-cam-fallback" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center text-white space-y-3">
+      <div id="live-cam-fallback" class="hidden absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center p-6 text-center text-white space-y-3 z-20">
         <p id="live-cam-fallback-msg" class="text-sm font-semibold text-slate-200 max-w-xs">Camera access is unavailable here.</p>
         <div class="flex items-center gap-3">
           <button type="button" id="live-cam-fb-gallery" class="px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold">Open Gallery</button>
-          <button type="button" id="live-cam-fb-native" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Device Camera</button>
+          <button type="button" id="live-cam-fb-native" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">Phone Camera</button>
         </div>
       </div>
     </div>
 
-    <!-- Bottom Shutter Bar: Gallery (Left) | Capture Button (Center) | Cancel/PDF (Right) -->
+    <!-- Bottom Shutter Bar: Gallery (Left) | Capture Button (Center) | Phone Cam (Right) -->
     <div class="px-6 py-5 bg-black/90 text-white flex items-center justify-between shrink-0 z-10">
-      <button type="button" id="live-cam-gallery-btn" class="flex flex-col items-center gap-1 text-white/90 hover:text-white transition">
+      <button type="button" id="live-cam-gallery-btn" class="flex flex-col items-center gap-1 text-white/95 hover:text-white transition">
         <span class="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
         </span>
@@ -1441,9 +1451,11 @@
         <span class="w-14 h-14 rounded-full bg-white block"></span>
       </button>
 
-      <button type="button" id="live-cam-done-btn" class="flex flex-col items-center gap-1 text-white/80 hover:text-white transition">
-        <span class="w-12 h-12 rounded-2xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs font-bold">Close</span>
-        <span class="text-[11px] font-semibold">Cancel</span>
+      <button type="button" id="live-cam-done-btn" class="flex flex-col items-center gap-1 text-white/85 hover:text-white transition" title="Open Phone Camera App">
+        <span class="w-12 h-12 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <span class="text-[11px] font-semibold">Phone Cam</span>
       </button>
     </div>
   </div>
@@ -5360,11 +5372,54 @@
         }
       }
 
+      let liveCamZoom = 1;
+      let liveCamHwZoomSupported = false;
+
+      async function setLiveCamZoom(z) {
+        liveCamZoom = z;
+        document.querySelectorAll('.cam-zoom-pill').forEach(btn => {
+          const active = Number(btn.dataset.camZoom) === z;
+          btn.className = active
+            ? 'cam-zoom-pill px-2.5 py-0.5 rounded-full text-xs font-bold bg-white text-slate-900 transition'
+            : 'cam-zoom-pill px-2.5 py-0.5 rounded-full text-xs font-bold text-white/85 hover:text-white transition';
+        });
+        const vid = document.getElementById('live-cam-video');
+        liveCamHwZoomSupported = false;
+        if (liveCamStream) {
+          const track = liveCamStream.getVideoTracks()[0];
+          if (track && typeof track.getCapabilities === 'function') {
+            const caps = track.getCapabilities();
+            if (caps && caps.zoom) {
+              const clamped = Math.min(caps.zoom.max, Math.max(caps.zoom.min, z));
+              try {
+                await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+                liveCamHwZoomSupported = true;
+                if (vid) vid.style.transform = '';
+                return;
+              } catch (e) {}
+            }
+          }
+        }
+        if (vid) vid.style.transform = z > 1 ? `scale(${z})` : '';
+      }
+
+      document.querySelectorAll('.cam-zoom-pill').forEach(btn => {
+        btn.addEventListener('click', () => setLiveCamZoom(Number(btn.dataset.camZoom) || 1));
+      });
+
       document.getElementById('fab-open-camera-btn').addEventListener('click', () => {
         document.getElementById('scanner-camera-input').value = '';
       });
+      const fabGal = document.getElementById('fab-gallery-btn');
+      if (fabGal) {
+        fabGal.addEventListener('click', () => {
+          document.getElementById('scanner-gallery-input').value = '';
+        });
+      }
       document.getElementById('live-cam-close-btn').addEventListener('click', stopLiveCamera);
-      document.getElementById('live-cam-done-btn').addEventListener('click', stopLiveCamera);
+      document.getElementById('live-cam-done-btn').addEventListener('click', () => {
+        document.getElementById('live-cam-fb-native').click();
+      });
       document.getElementById('live-cam-flip-btn').addEventListener('click', () => {
         liveCamFacing = liveCamFacing === 'environment' ? 'user' : 'environment';
         openLiveCamera(liveCamAppendMode);
@@ -5403,7 +5458,16 @@
         const canvas = document.createElement('canvas');
         canvas.width = vid.videoWidth;
         canvas.height = vid.videoHeight;
-        canvas.getContext('2d').drawImage(vid, 0, 0, canvas.width, canvas.height);
+        const ctx = canvas.getContext('2d');
+        if (!liveCamHwZoomSupported && liveCamZoom > 1) {
+          const sw = vid.videoWidth / liveCamZoom;
+          const sh = vid.videoHeight / liveCamZoom;
+          const sx = (vid.videoWidth - sw) / 2;
+          const sy = (vid.videoHeight - sh) / 2;
+          ctx.drawImage(vid, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        } else {
+          ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        }
         const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
         const isAppend = liveCamAppendMode;
         stopLiveCamera();
@@ -5894,7 +5958,7 @@
         const addBtn = e.target.closest('#staging-add-more-btn');
         if (addBtn) {
           openFilterPicker('Add Another Page', [
-            { value: 'camera', label: 'Open Phone Camera (1x / 2x)' },
+            { value: 'camera', label: 'Open Phone Camera (Main)' },
             { value: 'gallery', label: 'Choose from Gallery / PDF' }
           ], 'camera', (val) => {
             if (val === 'camera') {
