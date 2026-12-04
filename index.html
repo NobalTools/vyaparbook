@@ -4727,7 +4727,7 @@
         const isBoxed = layout === 'modern' || layout === 'thermal';
         const isGold = layout === 'compact';
 
-        // DEDICATED VECTOR RENDERER FOR LAYOUT 5: LUXURY (matches luxury.pdf)
+        // DEDICATED VECTOR RENDERER FOR LAYOUT 5: LUXURY (Auto-Fit + Multi-Page Pagination)
         if (layout === 'luxury') {
           const isPur = bill.type === 'purchase';
           const pDateObj = bill.date ? new Date(bill.date + 'T00:00:00') : new Date();
@@ -4748,146 +4748,162 @@
           const cw = pageW - m * 2;
           const pageH = 297;
           const frameH = pageH - m * 2;
+          const itemCount = bill.items.length;
+          const isCompact = itemCount > 10;
+          const itemFontSize = itemCount > 15 ? 7.2 : (itemCount > 10 ? 7.6 : 8.4);
+          const lineStep = itemCount > 15 ? 3.3 : (itemCount > 10 ? 3.6 : 4.2);
+          const minRowH = itemCount > 15 ? 5.6 : (itemCount > 10 ? 6.6 : 9.5);
+          const taxTwoLine = itemCount <= 10;
+          let pageNum = 1;
 
-          // Outer Gold Border + Ornamental Corner Accents
-          doc.setDrawColor(201, 173, 106);
-          doc.setLineWidth(0.5);
-          doc.rect(m, m, cw, frameH);
-          const drawCorner = (cx, cy, sx, sy) => {
+          const drawLuxuryFrame = (pNo) => {
             doc.setDrawColor(201, 173, 106);
-            doc.setLineWidth(0.35);
-            doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 12, cy + sy * 2);
-            doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 2, cy + sy * 12);
-            doc.setFillColor(201, 173, 106);
-            doc.circle(cx + sx * 4.2, cy + sy * 4.2, 1.1, 'F');
-            doc.circle(cx + sx * 13.5, cy + sy * 2, 0.6, 'F');
-            doc.circle(cx + sx * 2, cy + sy * 13.5, 0.6, 'F');
+            doc.setLineWidth(0.5);
+            doc.rect(m, m, cw, frameH);
+            const drawCorner = (cx, cy, sx, sy) => {
+              doc.setDrawColor(201, 173, 106);
+              doc.setLineWidth(0.35);
+              doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 12, cy + sy * 2);
+              doc.line(cx + sx * 2, cy + sy * 2, cx + sx * 2, cy + sy * 12);
+              doc.setFillColor(201, 173, 106);
+              doc.circle(cx + sx * 4.2, cy + sy * 4.2, 1.1, 'F');
+              doc.circle(cx + sx * 13.5, cy + sy * 2, 0.6, 'F');
+              doc.circle(cx + sx * 2, cy + sy * 13.5, 0.6, 'F');
+            };
+            drawCorner(m, m, 1, 1);
+            drawCorner(m + cw, m, -1, 1);
+            drawCorner(m, m + frameH, 1, -1);
+            drawCorner(m + cw, m + frameH, -1, -1);
+            if (pNo > 1) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(7.5);
+              doc.setTextColor(100, 116, 139);
+              doc.text(`${s.bizName || 'Nobal Tools'}  |  ${isPur ? 'Purchase' : 'Invoice'} ${bill.number || ''}  |  Page ${pNo}`, m + 8, m + 9);
+              doc.setDrawColor(201, 173, 106);
+              doc.setLineWidth(0.35);
+              doc.line(m, m + 12, m + cw, m + 12);
+            }
           };
-          drawCorner(m, m, 1, 1);
-          drawCorner(m + cw, m, -1, 1);
-          drawCorner(m, m + frameH, 1, -1);
-          drawCorner(m + cw, m + frameH, -1, -1);
 
-          // Header
-          let ly = m + 12;
+          const drawLuxuryTableHeader = (yPos) => {
+            doc.setFillColor(217, 221, 226);
+            doc.rect(m, yPos, cw, 7.5, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(30, 41, 59);
+            const lCols = [
+              { label: 'No', x: m + 7, align: 'center' },
+              { label: 'Items', x: m + 16, align: 'left' },
+              { label: 'HSN No.', x: m + 90, align: 'center' },
+              { label: 'Qty.', x: m + 113, align: 'center' },
+              { label: 'Rate', x: m + 135, align: 'right' },
+              { label: 'Tax', x: m + 164, align: 'right' },
+              { label: 'Total', x: m + cw - 5, align: 'right' }
+            ];
+            lCols.forEach(c => doc.text(c.label, c.x, yPos + 5.1, { align: c.align }));
+            return yPos + 11;
+          };
+
+          drawLuxuryFrame(1);
+
+          // Header (Auto-compact when many items)
+          let ly = m + (isCompact ? 9 : 12);
           doc.setFillColor(51, 65, 85);
-          doc.roundedRect(m + 8, ly + 4, 24, 14, 2, 2, 'F');
+          doc.roundedRect(m + 8, ly + 2, 22, 12, 2, 2, 'F');
           doc.setTextColor(255, 255, 255);
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(14);
-          doc.text('NT', m + 20, ly + 13.5, { align: 'center' });
+          doc.setFontSize(13);
+          doc.text('NT', m + 19, ly + 10.2, { align: 'center' });
 
-          // Serif Business Title + PAN/GSTIN/Phone/Address
-          const bx = m + 42;
+          const bx = m + 38;
           doc.setTextColor(51, 65, 85);
           doc.setFont('times', 'bold');
-          doc.setFontSize(17);
-          doc.text(String(s.bizName || 'Nobal Tools'), bx, ly + 5);
+          doc.setFontSize(isCompact ? 15 : 17);
+          doc.text(String(s.bizName || 'Nobal Tools'), bx, ly + 4);
 
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8);
           doc.setTextColor(71, 85, 105);
-          doc.text(`Pan No ${s.pan || '-'}    GSTIN ${s.gstin || '-'}`, bx, ly + 11.5);
-          doc.text(`Phone: ${s.phone || '-'}`, bx, ly + 17.5);
-          const lAddr = doc.splitTextToSize(String(s.address || '-'), 110);
-          doc.text(lAddr.slice(0, 2), bx, ly + 23.5);
+          doc.text(`Pan No ${s.pan || '-'}    GSTIN ${s.gstin || '-'}`, bx, ly + 9.5);
+          doc.text(`Phone: ${s.phone || '-'}`, bx, ly + 14.5);
+          const lAddr = doc.splitTextToSize(String(s.address || '-'), 112);
+          doc.text(lAddr.slice(0, 2), bx, ly + 19.5);
 
-          // Top-Right Title: PURCHASE / TAX INVOICE
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(11);
+          doc.setFontSize(10.5);
           doc.setTextColor(51, 65, 85);
           doc.text(isPur ? 'PURCHASE' : 'TAX INVOICE', m + cw - 8, ly, { align: 'right' });
 
-          // Gold Divider 1
-          ly = m + 46;
+          ly = m + (isCompact ? 35 : 43);
           doc.setDrawColor(201, 173, 106);
           doc.setLineWidth(0.45);
           doc.line(m, ly, m + cw, ly);
 
           // 4-Column Metadata Strip
-          ly += 7;
+          ly += 5.5;
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8);
           doc.setTextColor(51, 65, 85);
           doc.text(isPur ? 'Purchase No.' : 'Invoice No.', m + 6, ly);
-          doc.text(isPur ? 'Purchase Date' : 'Invoice Date', m + 46, ly);
-          doc.text('Due Date', m + 82, ly);
-          doc.text(isPur ? 'Original Invoice No.' : 'Place of Supply', m + 116, ly);
+          doc.text(isPur ? 'Purchase Date' : 'Invoice Date', m + 48, ly);
+          doc.text('Due Date', m + 84, ly);
+          doc.text(isPur ? 'Original Invoice No.' : 'Place of Supply', m + 118, ly);
 
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8);
           doc.setTextColor(71, 85, 105);
-          doc.text(String(bill.number || '-'), m + 6, ly + 6);
-          doc.text(pDateStr, m + 46, ly + 6);
-          doc.text(dueDateStr, m + 82, ly + 6);
-          doc.text(String(isPur ? (bill.originalInvoiceNo || '-') : pPos), m + 116, ly + 6);
+          doc.text(String(bill.number || '-'), m + 6, ly + 5);
+          doc.text(pDateStr, m + 48, ly + 5);
+          doc.text(dueDateStr, m + 84, ly + 5);
+          doc.text(String(isPur ? (bill.originalInvoiceNo || '-') : pPos), m + 118, ly + 5);
 
-          // Gold Divider 2
-          ly += 12;
+          ly += 9;
           doc.setDrawColor(201, 173, 106);
           doc.line(m, ly, m + cw, ly);
 
           // Party Split Section + Vertical Gold Divider
           const pTop = ly;
-          const pHeight = 46;
+          const pHeight = isCompact ? 34 : 42;
           doc.line(m + cw * 0.5, pTop, m + cw * 0.5, pTop + pHeight);
 
-          let py = pTop + 7;
+          let py = pTop + 5.5;
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8);
           doc.setTextColor(51, 65, 85);
           doc.text(isPur ? 'BILL FROM' : 'BILL TO', m + 6, py);
-          py += 5;
-          doc.setFontSize(9.5);
+          py += 4.5;
+          doc.setFontSize(9);
           doc.setTextColor(15, 23, 42);
           doc.text(String(bill.partyName || '').toUpperCase(), m + 6, py);
-          py += 5;
+          py += 4.2;
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
+          doc.setFontSize(7.6);
           doc.setTextColor(71, 85, 105);
           if (partyAddress && partyAddress !== '—') {
             const paLines = doc.splitTextToSize(String(partyAddress), cw * 0.44);
-            doc.text(paLines.slice(0, 3), m + 6, py);
-            py += paLines.slice(0, 3).length * 4 + 1;
+            doc.text(paLines.slice(0, isCompact ? 1 : 2), m + 6, py);
+            py += paLines.slice(0, isCompact ? 1 : 2).length * 3.6 + 0.8;
           }
-          doc.text(`Mobile ${pPhone}`, m + 6, py); py += 4.5;
-          doc.text(`GSTIN ${pGstin}`, m + 6, py); py += 4.5;
-          doc.text(`PAN Number ${pPan}`, m + 6, py); py += 4.5;
+          doc.text(`Mobile ${pPhone}`, m + 6, py); py += 4;
+          doc.text(`GSTIN ${pGstin}`, m + 6, py); py += 4;
+          doc.text(`PAN Number ${pPan}`, m + 6, py); py += 4;
           doc.text(`Place of Supply ${pPos}`, m + 6, py);
 
           if (!isPur) {
             doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8.5);
+            doc.setFontSize(8);
             doc.setTextColor(51, 65, 85);
-            doc.text('SHIP TO', m + cw * 0.5 + 6, pTop + 7);
-            doc.setFontSize(9.5);
+            doc.text('SHIP TO', m + cw * 0.5 + 6, pTop + 5.5);
+            doc.setFontSize(9);
             doc.setTextColor(15, 23, 42);
-            doc.text(String(bill.partyName || '').toUpperCase(), m + cw * 0.5 + 6, pTop + 12);
+            doc.text(String(bill.partyName || '').toUpperCase(), m + cw * 0.5 + 6, pTop + 10);
           }
 
-          // Items Table Header (Soft Cool Grey Bar)
-          ly = pTop + pHeight;
-          doc.setFillColor(217, 221, 226);
-          doc.rect(m, ly, cw, 8, 'F');
-          doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
-          doc.setTextColor(30, 41, 59);
-          const lCols = [
-            { label: 'No', x: m + 8, align: 'center' },
-            { label: 'Items', x: m + 20, align: 'left' },
-            { label: 'HSN No.', x: m + 88, align: 'center' },
-            { label: 'Qty.', x: m + 112, align: 'center' },
-            { label: 'Rate', x: m + 136, align: 'right' },
-            { label: 'Tax', x: m + 162, align: 'right' },
-            { label: 'Total', x: m + cw - 6, align: 'right' }
-          ];
-          lCols.forEach(c => doc.text(c.label, c.x, ly + 5.4, { align: c.align }));
-          ly += 12;
+          // Items Table Header
+          ly = drawLuxuryTableHeader(pTop + pHeight);
+          const pageSafeBottom = m + frameH - 12;
 
-          // Open Item Rows
-          doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
-          doc.setTextColor(51, 65, 85);
+          // Open Item Rows with Automatic Page Breaks
           bill.items.forEach((it, idx) => {
             const invMatch = state.items.find(x => x.id === it.itemId) || {};
             const rawHsn = (it.hsn || invMatch.sku || '').trim();
@@ -4895,78 +4911,116 @@
             const base = it.qty * it.rate;
             const tax = base * (it.gst / 100);
             const amt = base + tax;
-            const nameLines = doc.splitTextToSize(String(it.name || '').toUpperCase(), 56);
 
-            doc.text(String(idx + 1), m + 8, ly, { align: 'center' });
-            doc.text(nameLines, m + 20, ly);
-            doc.text(String(hsn), m + 88, ly, { align: 'center' });
-            doc.text(`${it.qty} ${(it.unit || 'PCS').toUpperCase()}`, m + 112, ly, { align: 'center' });
-            doc.text(Number(it.rate).toLocaleString('en-IN'), m + 136, ly, { align: 'right' });
-            doc.text(Number(tax.toFixed(2)).toLocaleString('en-IN'), m + 162, ly, { align: 'right' });
-            doc.setFontSize(7);
-            doc.setTextColor(100, 116, 139);
-            doc.text(`(${it.gst}%)`, m + 162, ly + 3.8, { align: 'right' });
-            doc.setFontSize(8.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(itemFontSize);
+            const nameLines = doc.splitTextToSize(String(it.name || '').toUpperCase(), 62);
+            const rowH = Math.max(minRowH, nameLines.length * lineStep + (taxTwoLine ? 3.2 : 2.2));
+
+            if (ly + rowH > pageSafeBottom) {
+              doc.setFont('helvetica', 'italic');
+              doc.setFontSize(7.2);
+              doc.setTextColor(100, 116, 139);
+              doc.text('Continued on next page...', m + cw - 8, m + frameH - 5, { align: 'right' });
+              doc.addPage();
+              pageNum += 1;
+              drawLuxuryFrame(pageNum);
+              ly = drawLuxuryTableHeader(m + 15);
+            }
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(itemFontSize);
             doc.setTextColor(51, 65, 85);
-            doc.text(Number(amt.toFixed(2)).toLocaleString('en-IN'), m + cw - 6, ly, { align: 'right' });
-            ly += Math.max(10, nameLines.length * 4.5 + 4);
+            doc.text(String(idx + 1), m + 7, ly, { align: 'center' });
+            doc.text(nameLines, m + 16, ly);
+            doc.text(String(hsn), m + 90, ly, { align: 'center' });
+            doc.text(`${it.qty} ${(it.unit || 'PCS').toUpperCase()}`, m + 113, ly, { align: 'center' });
+            doc.text(Number(it.rate).toLocaleString('en-IN'), m + 135, ly, { align: 'right' });
+            if (taxTwoLine) {
+              doc.text(Number(tax.toFixed(2)).toLocaleString('en-IN'), m + 164, ly, { align: 'right' });
+              doc.setFontSize(6.8);
+              doc.setTextColor(100, 116, 139);
+              doc.text(`(${it.gst}%)`, m + 164, ly + 3.4, { align: 'right' });
+              doc.setFontSize(itemFontSize);
+              doc.setTextColor(51, 65, 85);
+            } else {
+              doc.text(`${Number(tax.toFixed(2)).toLocaleString('en-IN')} (${it.gst}%)`, m + 164, ly, { align: 'right' });
+            }
+            doc.text(Number(amt.toFixed(2)).toLocaleString('en-IN'), m + cw - 5, ly, { align: 'right' });
+            ly += rowH;
           });
 
-          // SUBTOTAL Bar (anchored neatly below items or at standard luxury height)
-          ly = Math.max(ly + 12, 205);
+          // Ensure SUBTOTAL + Summary Block (needs ~64mm) fits cleanly inside the page frame
+          const summaryNeededH = 64;
+          if (ly + summaryNeededH > m + frameH - 6) {
+            doc.setFont('helvetica', 'italic');
+            doc.setFontSize(7.2);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Continued on next page...', m + cw - 8, m + frameH - 5, { align: 'right' });
+            doc.addPage();
+            pageNum += 1;
+            drawLuxuryFrame(pageNum);
+            ly = m + 18;
+          } else if (pageNum === 1 && ly < 195) {
+            ly = 205;
+          } else {
+            ly += 4;
+          }
+
+          // SUBTOTAL Bar
           doc.setFillColor(217, 221, 226);
-          doc.rect(m, ly, cw, 8, 'F');
+          doc.rect(m, ly, cw, 7.5, 'F');
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8.2);
           doc.setTextColor(15, 23, 42);
-          doc.text('SUBTOTAL', m + 20, ly + 5.4);
-          doc.text(String(totalQty), m + 112, ly + 5.4, { align: 'center' });
-          doc.text(fmtRs(bill.gstTotal), m + 162, ly + 5.4, { align: 'right' });
-          doc.text(fmtRs(bill.grandTotal), m + cw - 6, ly + 5.4, { align: 'right' });
-          ly += 15;
+          doc.text('SUBTOTAL', m + 16, ly + 5.1);
+          doc.text(String(totalQty), m + 113, ly + 5.1, { align: 'center' });
+          doc.text(fmtRs(bill.gstTotal), m + 164, ly + 5.1, { align: 'right' });
+          doc.text(fmtRs(bill.grandTotal), m + cw - 5, ly + 5.1, { align: 'right' });
+          ly += 13;
 
           // Right-Aligned Summary Section
           const sx = m + cw * 0.54;
           const ex = m + cw - 6;
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8.2);
           doc.setTextColor(71, 85, 105);
-          doc.text('Taxable Amount', sx, ly); doc.text(fmtRs(bill.subtotal), ex, ly, { align: 'right' }); ly += 5;
+          doc.text('Taxable Amount', sx, ly); doc.text(fmtRs(bill.subtotal), ex, ly, { align: 'right' }); ly += 4.6;
           if (s.taxMode === 'igst') {
-            doc.text(`IGST @${avgGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal), ex, ly, { align: 'right' }); ly += 5;
+            doc.text(`IGST @${avgGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal), ex, ly, { align: 'right' }); ly += 4.6;
           } else {
-            doc.text(`CGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 5;
-            doc.text(`SGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 5;
+            doc.text(`CGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 4.6;
+            doc.text(`SGST @${halfGst}%`, sx, ly); doc.text(fmtRs(bill.gstTotal / 2), ex, ly, { align: 'right' }); ly += 4.6;
           }
-          doc.text('Round Off', sx, ly); doc.text((roundOff >= 0 ? 'Rs. ' + roundOff.toFixed(2) : '-Rs. ' + Math.abs(roundOff).toFixed(2)), ex, ly, { align: 'right' }); ly += 4;
+          doc.text('Round Off', sx, ly); doc.text((roundOff >= 0 ? 'Rs. ' + roundOff.toFixed(2) : '-Rs. ' + Math.abs(roundOff).toFixed(2)), ex, ly, { align: 'right' }); ly += 3.5;
 
           doc.setDrawColor(201, 173, 106);
           doc.setLineWidth(0.4);
           doc.line(sx, ly, ex, ly);
-          ly += 6;
+          ly += 5.5;
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(10.5);
+          doc.setFontSize(10);
           doc.setTextColor(15, 23, 42);
           doc.text('Total Amount', sx, ly);
           doc.text('Rs. ' + roundedTotal.toLocaleString('en-IN'), ex, ly, { align: 'right' });
-          ly += 3.5;
+          ly += 3.2;
           doc.line(sx, ly, ex, ly);
-          ly += 6;
+          ly += 5.5;
 
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8.2);
           doc.setTextColor(71, 85, 105);
           doc.text(isPur ? 'Paid Amount' : 'Received Amount', sx, ly);
-          doc.text('Rs. ' + Number(bill.paid || 0).toLocaleString('en-IN'), ex, ly, { align: 'right' });
-          ly += 10;
+          doc.text(fmtRs(bill.paid), ex, ly, { align: 'right' });
+          ly += 8;
 
           doc.setFont('helvetica', 'bold');
-          doc.setFontSize(8.5);
+          doc.setFontSize(8);
           doc.setTextColor(15, 23, 42);
           doc.text('Total Amount (in words)', sx, ly);
-          ly += 5;
+          ly += 4.4;
           doc.setFont('helvetica', 'normal');
-          doc.setFontSize(8);
+          doc.setFontSize(7.6);
           doc.setTextColor(71, 85, 105);
           const wLines = doc.splitTextToSize(roundedWords, ex - sx);
           doc.text(wLines, sx, ly);
@@ -5097,51 +5151,77 @@
           { label: 'AMOUNT', w: 24, align: 'right' }
         ];
 
-        // Header Row
-        doc.setFillColor(226, 232, 240);
-        doc.rect(margin, y, contentW, 7, 'FD');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.5);
-        doc.setTextColor(15, 23, 42);
-        let cx = margin;
-        cols.forEach(c => {
-          const tx = c.align === 'right' ? cx + c.w - 2 : c.align === 'center' ? cx + c.w / 2 : cx + 2;
-          doc.text(c.label, tx, y + 4.8, { align: c.align });
-          cx += c.w;
-        });
-        y += 7;
+        const stdCompact = bill.items.length > 12;
+        const stdRowFont = stdCompact ? 7.2 : 8;
+        const stdRowH = stdCompact ? 6.4 : 8.5;
+        let stdPage = 1;
 
-        // Item Rows
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(8);
+        const drawStdTableHeader = () => {
+          doc.setDrawColor(30, 41, 59);
+          ensureStdPageSpace(14 + hsnRows.length * 6.5, false);
+          doc.setDrawColor(30, 41, 59);
+          doc.setFillColor(226, 232, 240);
+          doc.rect(margin, y, contentW, 7, 'FD');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(7.5);
+          doc.setTextColor(15, 23, 42);
+          let hcx = margin;
+          cols.forEach(c => {
+            const tx = c.align === 'right' ? hcx + c.w - 2 : c.align === 'center' ? hcx + c.w / 2 : hcx + 2;
+            doc.text(c.label, tx, y + 4.8, { align: c.align });
+            hcx += c.w;
+          });
+          y += 7;
+        };
+
+        const ensureStdPageSpace = (neededH, repeatHeader) => {
+          if (y + neededH <= 284) return;
+          doc.addPage();
+          stdPage += 1;
+          y = 14;
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(71, 85, 105);
+          doc.text(`${s.bizName || 'Nobal Tools'}  |  ${bill.number || ''}  |  Page ${stdPage}`, margin, y);
+          y += 5;
+          if (repeatHeader) drawStdTableHeader();
+        };
+
+        drawStdTableHeader();
+
+        // Item Rows (Auto-Compact + Auto-Pagination)
         bill.items.forEach((it, idx) => {
           const invMatch = state.items.find(x => x.id === it.itemId) || {};
           const rawHsn = (it.hsn || invMatch.sku || '').trim();
-            const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
+          const hsn = (rawHsn && !/^SCAN-/i.test(rawHsn)) ? rawHsn : '-';
           const base = it.qty * it.rate;
           const tax = base * (it.gst / 100);
           const amt = base + tax;
-          const rowH = 9;
 
+          ensureStdPageSpace(stdRowH, true);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(stdRowFont);
+          doc.setTextColor(15, 23, 42);
           doc.setDrawColor(203, 213, 225);
-          doc.rect(margin, y, contentW, rowH);
+          doc.rect(margin, y, contentW, stdRowH);
           const vals = [
             String(idx + 1),
-            String(it.name || '').slice(0, 36),
+            String(it.name || '').slice(0, 38),
             String(hsn),
             `${it.qty} ${(it.unit || 'PCS').toUpperCase()}`,
             Number(it.rate).toLocaleString('en-IN'),
             `${Number(tax.toFixed(2)).toLocaleString('en-IN')} (${it.gst}%)`,
             Number(amt.toFixed(2)).toLocaleString('en-IN')
           ];
-          cx = margin;
+          let cx = margin;
           cols.forEach((c, ci) => {
             const tx = c.align === 'right' ? cx + c.w - 2 : c.align === 'center' ? cx + c.w / 2 : cx + 2;
-            doc.text(vals[ci], tx, y + 5.8, { align: c.align });
+            doc.text(vals[ci], tx, y + stdRowH * 0.66, { align: c.align });
             cx += c.w;
           });
-          y += rowH;
+          y += stdRowH;
         });
+        ensureStdPageSpace(24, false);
 
         // TOTAL / RECEIVED / BALANCE ROWS
         doc.setDrawColor(30, 41, 59);
@@ -5221,6 +5301,8 @@
         }
 
         // WORDS + BANK + QR BOX
+        ensureStdPageSpace(42, false);
+        doc.setDrawColor(30, 41, 59);
         doc.rect(margin, y, contentW, 11);
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(7.5);
